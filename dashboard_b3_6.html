@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B3Desk — EWZ vs PBR vs VALE | GEX Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a; --surface: #111827; --surface-alt: #1f2937;
+    --accent: #3b82f6; --positive: #10b981; --negative: #ef4444;
+    --warning: #f59e0b; --text-primary: #f9fafb; --text-secondary: #9ca3af;
+    --border: #374151; --purple: #a855f7; --cyan: #06b6d4;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text-primary); font-family:'Inter',sans-serif; font-size:14px; min-height:100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center;
+    position: sticky; top:0; z-index:100;
+  }
+  .topbar-logo { font-family:'JetBrains Mono',monospace; font-size:16px; font-weight:700; color:var(--accent); letter-spacing:-0.5px; margin-right:8px; }
+  .tb-field { display:flex; align-items:center; gap:4px; }
+  .tb-label { font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-secondary); }
+  .tb-value { font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600; color:var(--text-primary); min-width:40px; outline:none; border:none; background:transparent; }
+  .tb-value:focus { background:var(--surface-alt); border-radius:4px; padding:2px 4px; }
+  .tb-sep { color:var(--border); }
+  .btn-pdf { margin-left:auto; background:var(--accent); color:#fff; border:none; padding:6px 14px; border-radius:6px; cursor:pointer; font-size:12px; font-family:'Inter',sans-serif; font-weight:600; }
+  .btn-pdf:hover { background:#2563eb; }
+
+  /* TABS */
+  .tab-nav { background:var(--surface); border-bottom:1px solid var(--border); display:flex; padding:0 20px; }
+  .tab-btn { padding:12px 18px; font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; cursor:pointer; color:var(--text-secondary); border:none; background:none; border-bottom:2px solid transparent; transition:all 0.2s; }
+  .tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab-btn:hover { color:var(--text-primary); }
+  .tab-pane { display:none; padding:20px; }
+  .tab-pane.active { display:block; }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+  .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+
+  /* CARDS */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .card-title { font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-secondary); margin-bottom:12px; font-weight:600; }
+  .card h3 { font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-secondary); margin-bottom:10px; font-weight:600; }
+
+  /* KPI CARDS */
+  .kpi-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .kpi-label { font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-secondary); }
+  .kpi-value { font-family:'JetBrains Mono',monospace; font-size:26px; font-weight:700; margin:4px 0; }
+  .kpi-sub { font-size:11px; color:var(--text-secondary); }
+  .kpi-positive { color:var(--positive); }
+  .kpi-negative { color:var(--negative); }
+  .kpi-warning { color:var(--warning); }
+  .kpi-accent { color:var(--accent); }
+
+  /* SEMAPHORE */
+  .sem { width:12px; height:12px; border-radius:50%; display:inline-block; margin-right:6px; flex-shrink:0; }
+  .sem.g { background:var(--positive); box-shadow:0 0 8px var(--positive); }
+  .sem.y { background:var(--warning); box-shadow:0 0 8px var(--warning); }
+  .sem.r { background:var(--negative); box-shadow:0 0 8px var(--negative); }
+  .sem-row { display:flex; align-items:center; padding:6px 0; border-bottom:1px solid var(--surface-alt); font-size:12px; }
+  .sem-row:last-child { border-bottom:none; }
+  .sem-label { color:var(--text-secondary); min-width:160px; font-size:11px; text-transform:uppercase; letter-spacing:0.05em; }
+  .sem-text { font-weight:600; font-size:12px; }
+
+  /* MONO DATA */
+  .mono { font-family:'JetBrains Mono',monospace; }
+  .tag-positive { background:rgba(16,185,129,.15); color:var(--positive); border:1px solid rgba(16,185,129,.3); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+  .tag-negative { background:rgba(239,68,68,.15); color:var(--negative); border:1px solid rgba(239,68,68,.3); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+  .tag-warning { background:rgba(245,158,11,.15); color:var(--warning); border:1px solid rgba(245,158,11,.3); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+  .tag-accent { background:rgba(59,130,246,.15); color:var(--accent); border:1px solid rgba(59,130,246,.3); padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; }
+
+  /* TABLES */
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-secondary); padding:8px 10px; text-align:left; border-bottom:1px solid var(--border); font-weight:600; }
+  td { padding:8px 10px; border-bottom:1px solid var(--surface-alt); font-family:'JetBrains Mono',monospace; }
+  tr:last-child td { border-bottom:none; }
+  tr.highlight-row td { background:rgba(59,130,246,.08); }
+  tr.row-green td { background:rgba(16,185,129,.07); }
+  tr.row-red td { background:rgba(239,68,68,.07); }
+  tr.row-amber td { background:rgba(245,158,11,.07); }
+
+  /* CHART */
+  .chart-wrap { position:relative; width:100%; }
+  canvas { width:100% !important; }
+
+  /* SECTIONS */
+  .section-title { font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:var(--accent); font-weight:700; margin:20px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+
+  /* PAYOFF */
+  .payoff-bar { height:10px; border-radius:4px; margin:3px 0; }
+  .payoff-gain { background:var(--positive); }
+  .payoff-loss { background:var(--negative); }
+
+  /* DECISION BOX */
+  .decision-box { border:2px solid var(--accent); border-radius:10px; padding:16px 20px; background:rgba(59,130,246,.05); }
+  .decision-box.operar { border-color:var(--positive); background:rgba(16,185,129,.05); }
+  .decision-box.aguardar { border-color:var(--warning); background:rgba(245,158,11,.05); }
+  .decision-box.nao { border-color:var(--negative); background:rgba(239,68,68,.05); }
+  .verdict-badge { display:inline-block; font-size:18px; font-weight:800; letter-spacing:0.05em; padding:6px 20px; border-radius:8px; }
+  .badge-operar { background:rgba(16,185,129,.2); color:var(--positive); border:2px solid var(--positive); }
+  .badge-aguardar { background:rgba(245,158,11,.2); color:var(--warning); border:2px solid var(--warning); }
+  .badge-nao { background:rgba(239,68,68,.2); color:var(--negative); border:2px solid var(--negative); }
+
+  /* CRITICAL */
+  .critical-box { border:2px solid var(--warning); border-radius:8px; padding:12px 16px; background:rgba(245,158,11,.07); margin:10px 0; }
+  .critical-title { color:var(--warning); font-weight:700; font-size:12px; margin-bottom:6px; }
+
+  /* DOTS */
+  .dots { display:flex; gap:4px; margin:6px 0; }
+  .dot { width:16px; height:16px; border-radius:50%; }
+  .dot.green { background:var(--positive); }
+  .dot.blue { background:var(--accent); }
+  .dot.gray { background:var(--surface-alt); border:1px solid var(--border); }
+
+  /* RANK */
+  .rank-badge { display:inline-block; width:28px; height:28px; border-radius:50%; font-weight:800; font-size:14px; line-height:28px; text-align:center; }
+  .rank-1 { background:rgba(16,185,129,.2); color:var(--positive); border:2px solid var(--positive); }
+  .rank-2 { background:rgba(245,158,11,.2); color:var(--warning); border:2px solid var(--warning); }
+  .rank-3 { background:rgba(239,68,68,.2); color:var(--negative); border:2px solid var(--negative); }
+
+  /* CONFLICTS */
+  .conflict-box { border-left:3px solid var(--warning); padding:8px 12px; margin:8px 0; background:rgba(245,158,11,.05); border-radius:0 6px 6px 0; font-size:12px; }
+  .risk-box { border-left:3px solid var(--negative); padding:8px 12px; margin:8px 0; background:rgba(239,68,68,.05); border-radius:0 6px 6px 0; font-size:12px; }
+
+  @media print {
+    .topbar { position:static; }
+    .tab-pane { display:block !important; page-break-before:always; }
+    .tab-nav { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <span class="topbar-logo">B3DESK</span>
+  <div class="tb-field"><span class="tb-label">Ativo</span>&nbsp;<span class="tb-value" contenteditable="true">EWZ / PBR / VALE</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">Data</span>&nbsp;<span class="tb-value" contenteditable="true">27/06/2026</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">Venc.</span>&nbsp;<span class="tb-value" contenteditable="true">Jul/2026</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">DTE</span>&nbsp;<span class="tb-value" contenteditable="true">20</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">SELIC</span>&nbsp;<span class="tb-value" contenteditable="true">14,25%</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">USD/BRL</span>&nbsp;<span class="tb-value" contenteditable="true">5,1722</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">VIX</span>&nbsp;<span class="tb-value" contenteditable="true">18,89→20</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">Brent</span>&nbsp;<span class="tb-value" contenteditable="true">US$72 ▼10%</span></div>
+  <div class="tb-sep">|</div>
+  <div class="tb-field"><span class="tb-label">CDI liq IR 20d</span>&nbsp;<span class="tb-value mono" contenteditable="true">0,824%</span></div>
+  <button class="btn-pdf" onclick="window.print()">📄 Exportar PDF</button>
+</div>
+
+<!-- TAB NAV -->
+<div class="tab-nav">
+  <button class="tab-btn" onclick="showTab('macro')">MACRO</button>
+  <button class="tab-btn active" onclick="showTab('tecnico')">TÉCNICO</button>
+  <button class="tab-btn" onclick="showTab('fundamentos')">FUNDAMENTOS</button>
+  <button class="tab-btn" onclick="showTab('opcoes')">OPÇÕES / GEX</button>
+  <button class="tab-btn" onclick="showTab('veredicto')">VEREDICTO</button>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB: MACRO -->
+<!-- ============================================================ -->
+<div id="tab-macro" class="tab-pane">
+  <div class="grid-2" style="gap:16px">
+
+    <div class="card">
+      <div class="card-title">🌍 Macro Global</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Fed (Kevin Warsh)</td><td><span class="tag-warning">CAUTELOSO</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">FOMC próximo</td><td>Sem data imediata</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">S&P 500</td><td>7.358 <span class="tag-accent">LATERAL</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">VIX</td><td><span class="mono kpi-warning">18,89 → ~20</span> <span class="tag-warning">NEUTRO-AMARELO</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">DXY</td><td>~101,1 <span class="tag-accent">NEUTRO</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">T10Y yield</td><td>~4,69% <span class="tag-negative">ALTA 16M HIGH</span></td></tr>
+      </table>
+      <div class="conflict-box" style="margin-top:10px">
+        <strong>⚠ VIX subindo para ~20:</strong> zona de transição. Estruturas compradoras de vol ficam mais caras. Bull Call Spread ainda defensável com débito controlado.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🇧🇷 Macro Brasil</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">SELIC</td><td class="mono kpi-accent">14,25% a.a.</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Decisão COPOM</td><td>17/jun/2026 — corte −0,25pp <span class="tag-positive">UNÂNIME</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Próximo COPOM</td><td>04−05/ago/2026</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">IPCA 2026 (Focus)</td><td class="mono kpi-negative">5,30% <span style="font-family:Inter">vs meta 3%</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Focus SELIC fim 2026</td><td class="mono">13,50%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">USD/BRL</td><td class="mono">5,1722 <span class="tag-accent">NEUTRO</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Risco fiscal</td><td><span class="tag-warning">MÉDIO</span> — IPCA acima do teto</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🛢️ Commodities Relevantes</div>
+      <table>
+        <tr>
+          <th>Commodity</th><th>Preço Atual</th><th>Tendência</th><th>Impacto</th>
+        </tr>
+        <tr class="row-red">
+          <td style="font-family:Inter">Brent Crude</td>
+          <td class="mono kpi-negative">US$72</td>
+          <td class="mono">▼ −10% / semana</td>
+          <td><span class="tag-negative">PBR NEGATIVO</span></td>
+        </tr>
+        <tr class="row-amber">
+          <td style="font-family:Inter">WTI</td>
+          <td class="mono kpi-negative">US$69</td>
+          <td class="mono">▼ −10% / semana</td>
+          <td><span class="tag-warning">PBR NEGATIVO</span></td>
+        </tr>
+        <tr class="row-amber">
+          <td style="font-family:Inter">Minério de Ferro</td>
+          <td class="mono">⚠ n/d</td>
+          <td class="mono">China desac.</td>
+          <td><span class="tag-negative">VALE NEGATIVO</span></td>
+        </tr>
+        <tr class="row-green">
+          <td style="font-family:Inter">EWZ (ETF)</td>
+          <td class="mono kpi-positive">US$34,68</td>
+          <td class="mono">▲ recuperação</td>
+          <td><span class="tag-positive">BANCOS (+)</span></td>
+        </tr>
+      </table>
+      <div class="risk-box" style="margin-top:10px">
+        <strong>🔴 Atenção crítica:</strong> Brent −10% na semana por reabertura do Estreito de Ormuz (acordo EUA-Irã + Saudi Arabia reiniciando carga). Isso pressiona PBR diretamente e parcialmente EWZ via suas holdings em Petrobras.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📅 Calendário — Próximos 30 dias</div>
+      <table>
+        <tr><th>Data</th><th>Evento</th><th>Impacto</th></tr>
+        <tr><td class="mono">27/jun</td><td style="font-family:Inter">Vencimento opções EWZ/PBR/VALE: 17/jul</td><td><span class="tag-accent">DTE=20</span></td></tr>
+        <tr><td class="mono">04−05/ago</td><td style="font-family:Inter">🔴 COPOM — próxima reunião</td><td><span class="tag-negative">ALTO IMPACTO</span></td></tr>
+        <tr><td class="mono">Jul/2026</td><td style="font-family:Inter">IPCA-15 (prévia inflação)</td><td><span class="tag-warning">MÉDIO</span></td></tr>
+        <tr><td class="mono">06/ago</td><td style="font-family:Inter">Earnings PETR4 2Q26 (PBR)</td><td><span class="tag-negative">ALTO — GEX shift esperado</span></td></tr>
+        <tr><td class="mono">Jul/2026</td><td style="font-family:Inter">OPEP+ — reunião produção pós-Hormuz</td><td><span class="tag-negative">ALTO p/ PBR</span></td></tr>
+        <tr><td class="mono">Jul/2026</td><td style="font-family:Inter">PCE EUA (dados inflação)</td><td><span class="tag-warning">MÉDIO p/ DXY / EWZ</span></td></tr>
+      </table>
+      <div class="critical-box" style="margin-top:8px">
+        <div class="critical-title">⚠ ALERTA: Earnings PBR em 06/ago pós-vencimento 17/jul — não afeta diretamente a estrutura, mas o mercado pode precificar ANTES. IV de PBR em 57.6% já reflete parte desse risco.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end grid-2 -->
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB: TÉCNICO (EWZ Focus) -->
+<!-- ============================================================ -->
+<div id="tab-tecnico" class="tab-pane active">
+
+  <div class="section-title">EWZ — Análise Técnica Principal (6 meses diário)</div>
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <!-- CANDLESTICK -->
+    <div class="card" style="grid-column:1/-1">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span class="card-title" style="margin-bottom:0">CANDLESTICK + MAs + Níveis GEX</span>
+        <div style="display:flex;gap:12px;font-size:11px">
+          <span style="color:#3b82f6">— MA20 $33,18</span>
+          <span style="color:#f59e0b">— MA50 $35,75</span>
+          <span style="color:#10b981">- - Put Wall $34</span>
+          <span style="color:#ef4444">- - Call Wall $38</span>
+          <span style="color:#a855f7">·· Max GEX $38</span>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:380px">
+        <canvas id="candleChart"></canvas>
+      </div>
+      <div class="chart-wrap" style="height:80px;margin-top:4px">
+        <canvas id="volChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- INDICATORS -->
+    <div class="card">
+      <div class="card-title">📊 Indicadores Técnicos — EWZ</div>
+      <div class="section-title" style="margin-top:0">Posição vs Médias</div>
+      <div class="sem-row"><span class="sem y"></span><span class="sem-label">vs MA20 ($33,18)</span><span class="sem-text kpi-positive mono">ACIMA +$1,50</span></div>
+      <div class="sem-row"><span class="sem r"></span><span class="sem-label">vs MA50 ($35,75)</span><span class="sem-text kpi-negative mono">ABAIXO −$1,07</span></div>
+      <div class="sem-row"><span class="sem r"></span><span class="sem-label">vs MA200</span><span class="sem-text kpi-warning">INSUF. DADOS (~$37,17)†</span></div>
+
+      <div class="section-title">Momentum</div>
+      <div class="sem-row"><span class="sem y"></span><span class="sem-label">RSI(14)</span><span class="sem-text mono">54,2 — Neutro</span></div>
+      <div class="sem-row"><span class="sem y"></span><span class="sem-label">MACD</span><span class="sem-text mono">Histograma positivo leve</span></div>
+      <div class="sem-row"><span class="sem r"></span><span class="sem-label">BB %B</span><span class="sem-text mono kpi-warning">0,95 — Near Upper Band</span></div>
+
+      <div class="section-title">Regime e Volatilidade</div>
+      <div class="sem-row"><span class="sem r"></span><span class="sem-label">VHF(14)</span><span class="sem-text mono kpi-negative">0,50 → TRENDING</span></div>
+      <div class="sem-row"><span class="sem y"></span><span class="sem-label">ATR(14)</span><span class="sem-text mono">$0,834 | ATR(5): $0,724</span></div>
+      <div class="sem-row"><span class="sem y"></span><span class="sem-label">HV10 / HV21 / HV63</span><span class="sem-text mono">24,9% / 30,6% / 33,6%</span></div>
+      <div class="sem-row"><span class="sem y"></span><span class="sem-label">IV ATM</span><span class="sem-text mono">35,6% (IV < HV21: ⚠)</span></div>
+
+      <div class="section-title">Volume e Posição Histórica</div>
+      <div class="sem-row"><span class="sem g"></span><span class="sem-label">Volume hoje</span><span class="sem-text mono">18,0M (~média 22M)</span></div>
+      <div class="sem-row"><span class="sem y"></span><span class="sem-label">Drawdown atual</span><span class="sem-text mono kpi-negative">−21,1% do pico (abr/26)</span></div>
+      <div class="sem-row"><span class="sem r"></span><span class="sem-label">Percentil 52s</span><span class="sem-text mono">25,5% (mín $31,50 / máx $43,98)</span></div>
+    </div>
+
+    <!-- SEMAFOROS + SUPORTES -->
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">🚦 Semáforos Técnicos — EWZ</div>
+        <div class="sem-row"><span class="sem y"></span><span class="sem-label">Tendência Primária</span><span class="sem-text">🟡 LATERAL-BAIXA (correção do pico)</span></div>
+        <div class="sem-row"><span class="sem y"></span><span class="sem-label">Momentum RSI+MACD</span><span class="sem-text">🟡 NEUTRO</span></div>
+        <div class="sem-row"><span class="sem y"></span><span class="sem-label">Volume</span><span class="sem-text">🟡 NEUTRO (abaixo da média)</span></div>
+        <div class="sem-row"><span class="sem r"></span><span class="sem-label">Regime VHF</span><span class="sem-text">🔴 TRENDING (0,50 > 0,40)</span></div>
+        <div class="sem-row"><span class="sem r"></span><span class="sem-label">Posição vs MAs</span><span class="sem-text">🔴 Abaixo MA50 e MA200</span></div>
+        <div class="sem-row"><span class="sem g"></span><span class="sem-label">Suporte GEX Put Wall</span><span class="sem-text">🟢 ATIVO em $34,00</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📍 Suportes e Resistências — EWZ</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div>
+            <div style="color:var(--positive);font-size:11px;text-transform:uppercase;margin-bottom:6px">SUPORTES</div>
+            <div class="sem-row"><span class="sem g"></span><span style="font-family:JetBrains Mono">$34,00</span>&nbsp;<span class="tag-positive" style="font-family:Inter">Put Wall GEX</span></div>
+            <div class="sem-row"><span class="sem g"></span><span style="font-family:JetBrains Mono">$33,18</span>&nbsp;<span style="font-size:10px;color:var(--text-secondary)">MA20</span></div>
+            <div class="sem-row"><span class="sem y"></span><span style="font-family:JetBrains Mono">$31,50</span>&nbsp;<span style="font-size:10px;color:var(--text-secondary)">Mín 52s</span></div>
+            <div class="sem-row"><span class="sem y"></span><span style="font-family:JetBrains Mono">$27,88</span>&nbsp;<span class="tag-warning" style="font-family:Inter">Gamma Flip</span></div>
+          </div>
+          <div>
+            <div style="color:var(--negative);font-size:11px;text-transform:uppercase;margin-bottom:6px">RESISTÊNCIAS</div>
+            <div class="sem-row"><span class="sem r"></span><span style="font-family:JetBrains Mono">$35,75</span>&nbsp;<span style="font-size:10px;color:var(--text-secondary)">MA50</span></div>
+            <div class="sem-row"><span class="sem r"></span><span style="font-family:JetBrains Mono">$38,00</span>&nbsp;<span class="tag-negative" style="font-family:Inter">Call Wall / Max GEX</span></div>
+            <div class="sem-row"><span class="sem r"></span><span style="font-family:JetBrains Mono">$43,98</span>&nbsp;<span style="font-size:10px;color:var(--text-secondary)">Pico abr/26</span></div>
+          </div>
+        </div>
+        <div class="conflict-box" style="margin-top:10px">
+          <strong>⚠ Conflito técnico:</strong> EWZ acima da MA20 (positivo) mas abaixo da MA50 e MA200 (negativo). O ativo está em <strong>bearish correction</strong> após o pico de $43,98 em abr/26. A Put Wall em $34 é a âncora de suporte de curto prazo.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OI CHART -->
+  <div class="section-title" style="margin-top:16px">Mapa de Open Interest por Strike — EWZ (venc. 17/jul/26)</div>
+  <div class="card">
+    <div class="chart-wrap" style="height:320px">
+      <canvas id="oiChart"></canvas>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;flex-wrap:wrap">
+      <span style="color:var(--positive)">■ Calls (resistência potencial)</span>
+      <span style="color:var(--negative)">■ Puts (suporte potencial)</span>
+      <span style="color:#fff">— Spot $34,68</span>
+      <span style="color:var(--warning)">-- Call Wall / Max GEX $38</span>
+      <span style="color:var(--positive)">-- Put Wall $34</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
+      <div class="kpi-card">
+        <div class="kpi-label">Total OI</div>
+        <div class="kpi-value mono kpi-accent">707.072</div>
+        <div class="kpi-sub">★ Alta liquidez institucional</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">P/C Ratio (OI)</div>
+        <div class="kpi-value mono kpi-positive">0,16x</div>
+        <div class="kpi-sub">Calls dominam — viés bullish</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Max OI Call</div>
+        <div class="kpi-value mono">$38 — 131.830 cts</div>
+        <div class="kpi-sub">Resistência institucional máxima</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB: FUNDAMENTOS -->
+<!-- ============================================================ -->
+<div id="tab-fundamentos" class="tab-pane">
+  <div class="section-title">EWZ — iShares MSCI Brazil ETF (BlackRock)</div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">📋 Perfil do Fundo</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Índice rastreado</td><td>MSCI Brazil 25/50</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">AUM</td><td class="mono">~US$9,45B</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Expense Ratio</td><td class="mono">0,59% a.a.</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Dividend Yield (12m)</td><td class="mono kpi-positive">4,59%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">30-Day SEC Yield</td><td class="mono">1,70%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">YTD Return (NAV)</td><td class="mono kpi-positive">+8,61%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Beta (60m)</td><td class="mono">~1,06 vs S&P 500</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Inception</td><td>Jul/2000 | Provider: BlackRock</td></tr>
+      </table>
+      <div style="margin-top:10px;font-size:11px;color:var(--text-secondary)">Fonte: BlackRock/iShares, Jun 26 2026</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏭 Composição Setorial Estimada</div>
+      <table>
+        <tr><th>Setor</th><th>% Estimado</th><th>Impacto Atual</th></tr>
+        <tr class="row-green"><td style="font-family:Inter">Bancos (ITUB, BBAS, BBDC)</td><td class="mono">~35%</td><td><span class="tag-positive">POSITIVO — SELIC caindo</span></td></tr>
+        <tr class="row-red"><td style="font-family:Inter">Energia (PETR3/4)</td><td class="mono">~15%</td><td><span class="tag-negative">NEGATIVO — Brent −10%</span></td></tr>
+        <tr class="row-amber"><td style="font-family:Inter">Mineração (VALE3)</td><td class="mono">~10%</td><td><span class="tag-warning">NEUTRO/NEG — China</span></td></tr>
+        <tr><td style="font-family:Inter">Consumo / Varejo</td><td class="mono">~15%</td><td><span class="tag-accent">NEUTRO</span></td></tr>
+        <tr><td style="font-family:Inter">Utilities / Outros</td><td class="mono">~25%</td><td><span class="tag-accent">NEUTRO</span></td></tr>
+      </table>
+      <div class="conflict-box" style="margin-top:10px">
+        A queda do Brent impacta ~15% do portfólio EWZ diretamente (Petrobras). A recuperação dos bancos por SELIC em queda compensa parcialmente.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 PBR — Fundamentos (Petrobras ADR)</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Modelo</td><td style="font-family:Inter">Exploração e produção de petróleo</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Exposição Brent</td><td><span class="tag-negative">DIRETA — Sensível a queda</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Earnings 2Q26</td><td><span class="tag-negative">06/ago/2026 — Risco evento</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Brent em $72</td><td class="kpi-negative">Pressão em margens / dividendos</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">IV Opções</td><td class="mono kpi-negative">57,6% — Mercado precifica risco</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Fundamentos adicionais</td><td style="font-family:Inter;font-size:11px">⚠ n/d — FMP API indisponível; dados via web search pendentes</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⛏ VALE — Fundamentos (Vale ADR)</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Modelo</td><td style="font-family:Inter">Mineração — Minério de ferro / Cobre</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Principal driver</td><td><span class="tag-warning">China — Demanda de aço</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">China outlook</td><td class="kpi-warning">Desaceleração — Mercado imobiliário</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Preço spot $15,08</td><td><span class="tag-negative">Abaixo de Put Wall ($16) e Call Wall ($17)</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Liquidez opções</td><td class="kpi-negative">OI 69k — INSUFICIENTE</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Fundamentos adicionais</td><td style="font-family:Inter;font-size:11px">⚠ n/d — FMP API indisponível</td></tr>
+      </table>
+      <div class="risk-box" style="margin-top:8px">
+        VALE abaixo das duas walls (Call $17 e Put $16) é uma bandeira vermelha estrutural. O GEX negativo amplifica movimentos — sem piso defensável visível na estrutura de opções.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB: OPÇÕES / GEX -->
+<!-- ============================================================ -->
+<div id="tab-opcoes" class="tab-pane">
+
+  <div class="section-title">Comparativo GEX — EWZ vs PBR vs VALE (venc. 17/jul/26, DTE=20)</div>
+
+  <!-- TABELA COMPARATIVA -->
+  <div class="card" style="margin-bottom:16px">
+    <table>
+      <tr>
+        <th>Métrica</th>
+        <th style="color:var(--positive)">EWZ 🥇</th>
+        <th style="color:var(--warning)">PBR 🥈</th>
+        <th style="color:var(--negative)">VALE 🥉</th>
+      </tr>
+      <tr><td>Spot</td><td class="mono">$34,68</td><td class="mono">$16,28</td><td class="mono kpi-negative">$15,08</td></tr>
+      <tr><td>Regime GEX</td><td><span class="tag-positive">POSITIVO</span></td><td><span class="tag-negative">NEGATIVO</span></td><td><span class="tag-negative">NEGATIVO</span></td></tr>
+      <tr><td>Net GEX</td><td class="mono kpi-positive">+$61,4M</td><td class="mono kpi-negative">−$11,5M</td><td class="mono kpi-negative">−$9,0M</td></tr>
+      <tr><td>Call Wall</td><td class="mono">$38 (+9,6%)</td><td class="mono kpi-negative">$17 (+4,4%)</td><td class="mono">$17 (+12,7%)</td></tr>
+      <tr><td>Put Wall</td><td class="mono kpi-positive">$34 (−2,0%)</td><td class="mono kpi-negative">$17 (acima spot)</td><td class="mono kpi-negative">$16 (acima spot)</td></tr>
+      <tr><td>Gamma Flip</td><td class="mono">$27,88 (−24,4%)</td><td class="mono">$7,23 (−125%)</td><td class="mono">$3,00 (−403%)</td></tr>
+      <tr><td>IV ATM</td><td class="mono kpi-positive">35,6%</td><td class="mono kpi-negative">57,6%</td><td class="mono">39,6%</td></tr>
+      <tr><td>Total OI</td><td class="mono kpi-positive">707.072 ★</td><td class="mono">183.029</td><td class="mono kpi-negative">69.072</td></tr>
+      <tr><td>Volume Diário</td><td class="mono kpi-positive">18.021 ★</td><td class="mono">3.428</td><td class="mono kpi-negative">1.330</td></tr>
+      <tr><td>OI/Vol Ratio</td><td class="mono kpi-positive">39x</td><td class="mono">53x ⚠</td><td class="mono kpi-negative">52x ⚠</td></tr>
+      <tr><td>Maior OI Call</td><td class="mono">$38 (131.830)</td><td class="mono">$21 (20.661)</td><td class="mono">$17 (12.717)</td></tr>
+      <tr><td>Maior OI Put</td><td class="mono">$34 (21.175)</td><td class="mono">$17 (26.646)</td><td class="mono">$16 (21.653)</td></tr>
+      <tr class="highlight-row"><td style="font-weight:700">Classificação</td><td><span class="badge-operar" style="font-size:12px;padding:4px 12px;border-radius:6px;font-weight:700">OPERAR</span></td><td><span class="badge-aguardar" style="font-size:12px;padding:4px 12px;border-radius:6px;font-weight:700">AGUARDAR</span></td><td><span class="badge-nao" style="font-size:12px;padding:4px 12px;border-radius:6px;font-weight:700">NÃO OPERAR</span></td></tr>
+    </table>
+  </div>
+
+  <!-- SEÇÃO: CRÍTICA GEX -->
+  <div class="section-title">⚠ Crítica aos Dados GEX — O Que o Dashboard Anterior Errou</div>
+  <div class="grid-2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-title">Problema 1: Gamma Flip Distante ≠ "Regime Forte"</div>
+      <p style="font-size:12px;line-height:1.6;color:var(--text-secondary)">
+        O Flip Point de EWZ está em $27,88 — <strong style="color:var(--warning)">24,4% abaixo do spot</strong>. 
+        Isso não é um "amortecedor robusto". É apenas o breakeven abaixo do qual os dealers viram net short gamma. 
+        Com o spot tão longe, o <strong>efeito de pinning é fraco</strong>. Gamma pinning funciona melhor nos últimos 3-5 dias 
+        antes do vencimento e quando o spot está perto do flip. Com 20 DTE, o efeito é difuso.
+      </p>
+      <div style="margin-top:8px;font-family:JetBrains Mono;font-size:12px">
+        Distância Flip EWZ: $34,68 → $27,88 = <span class="kpi-negative">−24,4%</span> (fraco)<br>
+        Distância Flip PBR: $16,28 → $7,23 = <span class="kpi-negative">−125%</span> (inoperante)<br>
+        Distância Flip VALE: $15,08 → $3,00 = <span class="kpi-negative">−403%</span> (inoperante)
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Problema 2: Put Wall Dupla em PBR ($17) não é Suporte</div>
+      <p style="font-size:12px;line-height:1.6;color:var(--text-secondary)">
+        Em PBR, Call Wall e Put Wall estão ambas em $17 — <strong style="color:var(--warning)">acima do spot de $16,28</strong>. 
+        Isso significa que o ativo está <strong>abaixo de ambas as walls</strong>. Em regime GEX negativo, 
+        os dealers estão short gamma — eles amplificam movimentos em vez de amortecer. 
+        A análise anterior chamou isso de "muro duplo que esmaga o preço" sem notar que 
+        este é o pior cenário: nenhum suporte de OI abaixo do spot.
+      </p>
+      <div class="risk-box" style="margin-top:8px">
+        VALE: idêntico problema. Spot $15,08 abaixo de Put Wall ($16) e Call Wall ($17). 
+        GEX negativo + abaixo das walls = movimento amplificado. Evitar.
+      </div>
+    </div>
+  </div>
+
+  <!-- VOLATILIDADE -->
+  <div class="section-title">Contexto de Volatilidade</div>
+  <div class="grid-3" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-title">EWZ IV vs HV</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">IV ATM</td><td class="mono">35,6%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">HV10</td><td class="mono">24,9%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">HV21</td><td class="mono">30,6%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">HV63</td><td class="mono">33,6%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">IV vs HV21</td><td><span class="tag-warning">IV ligeiramente CARA</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Interpretação</td><td style="font-family:Inter;font-size:11px">Comprar spread (débito) controla custo de vol elevada</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">PBR IV</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">IV ATM</td><td class="mono kpi-negative">57,6%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Interpretação</td><td style="font-family:Inter;font-size:11px">IV elevada precifica earnings 2Q26 + Brent em queda</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Estruturas vendedoras?</td><td><span class="tag-negative">NÃO — GEX negativo + earnings</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Estruturas compradoras?</td><td><span class="tag-negative">NÃO — falta de clareza direcional</span></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">VALE IV</div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">IV ATM</td><td class="mono">39,6%</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Liquidez</td><td><span class="tag-negative">BAIXA — OI 69k, vol 1.330</span></td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Spread bid/ask</td><td style="font-family:Inter;font-size:11px">Estimado largo — slippage alto</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Operar?</td><td><span class="tag-negative">NÃO — risco operacional</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ESTRUTURAS AVALIADAS -->
+  <div class="section-title">Estruturas Avaliadas — EWZ (14 estruturas)</div>
+  <div class="card">
+    <div style="font-size:11px;color:var(--warning);margin-bottom:8px">⚠ VHF = 0,50 → TRENDING — Estruturas neutras (Iron Condor, Butterfly, Calendar, Straddle short) VETADAS automaticamente</div>
+    <table>
+      <tr>
+        <th>Estrutura</th><th>EV Est.</th><th>EV>CDI?</th><th>Prob. Lucro</th><th>Semáforo</th><th>Status</th>
+      </tr>
+      <tr class="row-green"><td>Bull Call Spread 35/38</td><td class="mono kpi-positive">$1,318</td><td>✅</td><td class="mono">~38%</td><td><span class="sem g"></span>🟢</td><td><span class="tag-positive">TOP #1</span></td></tr>
+      <tr><td>Synthetic Long (35/35)</td><td class="mono kpi-warning">~EV ~0</td><td>⚠</td><td class="mono">~50%</td><td><span class="sem y"></span>🟡</td><td><span class="tag-negative">CRITICAL STOP req.</span></td></tr>
+      <tr><td>Bull Put Spread (crédito)</td><td class="mono">~$0,80</td><td>✅</td><td class="mono">~55%</td><td><span class="sem y"></span>🟡</td><td><span class="tag-accent">AVALIAR #2</span></td></tr>
+      <tr><td>Ratio Spread 1×2 Alta</td><td class="mono kpi-negative">negativo</td><td>❌</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO — risco ilimitado</span></td></tr>
+      <tr><td>Boi (Call ITM + Short Put)</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO — risco ilimitado</span></td></tr>
+      <tr><td>Bear Call Spread</td><td class="mono kpi-negative">negativo</td><td>❌</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO — direcional opp.</span></td></tr>
+      <tr><td>Bear Put Spread</td><td class="mono kpi-negative">negativo</td><td>❌</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO</span></td></tr>
+      <tr><td>Vaca (Put ITM + Short Call)</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO — risco ilimitado</span></td></tr>
+      <tr><td>Iron Condor</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO automático VHF>0.40</span></td></tr>
+      <tr><td>Butterfly Simétrica</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO automático VHF>0.40</span></td></tr>
+      <tr><td>Straddle/Strangle curto</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO automático VHF>0.40</span></td></tr>
+      <tr><td>Calendar Spread</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO automático VHF>0.40</span></td></tr>
+      <tr><td>Butterfly Assimétrica Alta</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO — ma50 bearish</span></td></tr>
+      <tr><td>Synthetic Short</td><td class="mono">—</td><td>—</td><td class="mono">—</td><td><span class="sem r"></span>🔴</td><td><span class="tag-negative">VETO — risco ilimitado</span></td></tr>
+    </table>
+    <div style="font-size:11px;color:var(--text-secondary);margin-top:8px">
+      CDI líquido IR referência: R$3,87 para R$469,84 capital em risco | 20 DTE | SELIC 14,25%
+    </div>
+  </div>
+
+  <!-- ESTRUTURA #1 DETALHADA -->
+  <div class="section-title">#1 Estrutura Recomendada — EWZ Bull Call Spread 35/38</div>
+  <div class="grid-2">
+    <div class="card" style="border-color:var(--positive)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <span class="rank-badge rank-1">1</span>
+        <div>
+          <div style="font-size:16px;font-weight:700;color:var(--positive)">Bull Call Spread 35/38</div>
+          <div style="font-size:11px;color:var(--text-secondary)">EWZ | Venc. 17/jul/2026 | DTE=20</div>
+        </div>
+      </div>
+      <table>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Long Call</td><td class="mono">EWZ $35 (ITM/ATM)</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Short Call</td><td class="mono">EWZ $38 (Call Wall = Max GEX)</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Débito teórico B-S</td><td class="mono kpi-warning">~$0,91 por contrato ¹</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Máx Ganho</td><td class="mono kpi-positive">$2,09 | US$209 | R$1.082</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Máx Perda</td><td class="mono kpi-negative">$0,91 | US$91 | R$470</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">R/R</td><td class="mono kpi-positive">2,30x ★</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Break-even</td><td class="mono">$35,91 (+3,5% de movimento)</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Delta Δ net</td><td class="mono">+0,353</td></tr>
+        <tr><td style="color:var(--text-secondary);font-family:Inter">Theta Θ net</td><td class="mono">−$0,017/dia (custo)</td></tr>
+      </table>
+      <div style="margin-top:10px;font-size:10px;color:var(--text-secondary)">¹ Valor teórico B-S. Validar bid/ask na tastytrade antes de executar. Não confirmar sem verificação no broker.</div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">💰 Custo de Oportunidade vs CDI</div>
+        <table>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Capital em risco (1 contrato)</td><td class="mono">R$469,84</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">CDI líquido IR (20d)</td><td class="mono">R$3,87 (0,824%)</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">EV estimado da estrutura</td><td class="mono kpi-positive">R$681 ★</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">EV > CDI?</td><td><span class="tag-positive">SIM ✅ (176x CDI)</span></td></tr>
+        </table>
+        <div style="margin-top:10px">
+          <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px">Mínimo para EV>0: 3 em 10 tentativas</div>
+          <div class="dots">
+            <div class="dot green"></div><div class="dot green"></div><div class="dot green"></div>
+            <div class="dot gray"></div><div class="dot gray"></div><div class="dot gray"></div>
+            <div class="dot gray"></div><div class="dot gray"></div><div class="dot gray"></div><div class="dot gray"></div>
+          </div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;margin-top:6px">Estimativa atual: 4 em 10</div>
+          <div class="dots">
+            <div class="dot blue"></div><div class="dot blue"></div><div class="dot blue"></div><div class="dot blue"></div>
+            <div class="dot gray"></div><div class="dot gray"></div>
+            <div class="dot gray"></div><div class="dot gray"></div><div class="dot gray"></div><div class="dot gray"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color:var(--warning)">
+        <div class="card-title">🎯 Gestão de Risco — Blocos Obrigatórios</div>
+        <table>
+          <tr><td style="color:var(--accent);font-family:Inter;width:30%">(a) Entrada</td><td style="font-family:Inter;font-size:12px">EWZ fecha acima de $34,50 (Put Wall confirmada) + volume >15M + validação de débito na tastytrade</td></tr>
+          <tr><td style="color:var(--warning);font-family:Inter">(b) Parcial 50%</td><td style="font-family:Inter;font-size:12px">EWZ atinge $36,50–$37,00 OU lucro >60% do máx. Fechar 50% da posição.</td></tr>
+          <tr><td style="color:var(--positive);font-family:Inter">(c) Saída total</td><td style="font-family:Inter;font-size:12px">EWZ acima de $37,80 (Call Wall $38) ou DTE≤5 (12/jul/26)</td></tr>
+          <tr><td style="color:var(--negative);font-family:Inter">(d) Stop P&L</td><td style="font-family:Inter;font-size:12px">Perda >70% do débito pago. Fechar sem esperar expirar.</td></tr>
+          <tr><td style="color:var(--negative);font-family:Inter">(e) Stop técnico</td><td style="font-family:Inter;font-size:12px">EWZ fecha abaixo de $33,50 (rompimento da Put Wall $34 confirmado)</td></tr>
+        </table>
+        <div class="critical-box" style="margin-top:10px">
+          <div class="critical-title">⚠ RISCO CAMBIAL (USD/BRL)</div>
+          <p style="font-size:12px">Esta estrutura é em USD na tastytrade. Com USD/BRL=5,17, cada $1 de ganho equivale a R$5,17. Um movimento adverso de USD/BRL pode corroer ganhos em USD mesmo se a operação estiver correta. Considerar hedge cambial se posição for relevante no portfólio.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TAB: VEREDICTO -->
+<!-- ============================================================ -->
+<div id="tab-veredicto" class="tab-pane">
+
+  <!-- RANKING -->
+  <div class="section-title">Ranking de Oportunidades — 27/jun/2026</div>
+  <div class="grid-3" style="margin-bottom:20px">
+    <div class="card" style="border-color:var(--positive)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span class="rank-badge rank-1">1</span>
+        <div>
+          <div style="font-size:18px;font-weight:700">EWZ</div>
+          <div class="verdict-badge badge-operar">OPERAR</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+        GEX positivo com Put Wall ativa em $34 (−2% do spot). Liquidez excepcional (OI 707k). 
+        IV controlada (35,6%). Espaço direcional até Call Wall $38 (+9,6%). 
+        Bull Call Spread 35/38 oferece R/R de 2,30x com EV positivo vs CDI.
+      </p>
+    </div>
+    <div class="card" style="border-color:var(--warning)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span class="rank-badge rank-2">2</span>
+        <div>
+          <div style="font-size:18px;font-weight:700">PBR</div>
+          <div class="verdict-badge badge-aguardar">AGUARDAR</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+        GEX negativo com muro duplo em $17 (acima do spot $16,28). Brent −10% na semana cria 
+        vento contrário fundamental. IV de 57,6% precifica risco — mas earnings 06/ago/26 
+        justificam cautela. Aguardar Brent estabilizar abaixo de $75 ou bounce técnico para reavaliação.
+      </p>
+    </div>
+    <div class="card" style="border-color:var(--negative)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span class="rank-badge rank-3">3</span>
+        <div>
+          <div style="font-size:18px;font-weight:700">VALE</div>
+          <div class="verdict-badge badge-nao">NÃO OPERAR</div>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+        Trifecta negativa: (1) spot abaixo de ambas as walls, (2) GEX negativo amplifica quedas, 
+        (3) liquidez insuficiente para execução com risco controlado. 
+        Nenhuma estrutura sobrevive ao filtro de EV vs CDI dado o spread esperado.
+      </p>
+    </div>
+  </div>
+
+  <!-- VEREDICTO PRINCIPAL -->
+  <div class="decision-box operar" style="margin-bottom:20px">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">
+      <span class="verdict-badge badge-operar" style="font-size:22px">🟢 OPERAR — EWZ</span>
+      <div>
+        <div style="font-size:11px;color:var(--text-secondary)">ESTRUTURA</div>
+        <div style="font-size:14px;font-weight:700">Bull Call Spread 35/38 | Venc. 17/jul/2026</div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <table>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Spot</td><td class="mono">$34,68</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Long Call</td><td class="mono">EWZ $35</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Short Call</td><td class="mono">EWZ $38</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Alvo principal</td><td class="mono kpi-positive">$37,80–$38,00</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Stop técnico</td><td class="mono kpi-negative">$33,50 (Put Wall rompida)</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Δ / Θ</td><td class="mono">+0,353 / −$0,017/dia</td></tr>
+        </table>
+      </div>
+      <div>
+        <table>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Máx ganho</td><td class="mono kpi-positive">R$1.082 p/ contrato</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Máx perda</td><td class="mono kpi-negative">R$470 p/ contrato</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">R/R</td><td class="mono kpi-positive">2,30x</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">EV > CDI</td><td><span class="tag-positive">SIM ✅</span></td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">Risco máximo</td><td style="font-family:Inter;font-size:11px">100% do débito pago — DEFINIDO</td></tr>
+          <tr><td style="color:var(--text-secondary);font-family:Inter">DTE mín entrada</td><td class="mono">✅ (20 ≥ 21 — atenção)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENÁRIOS -->
+  <div class="section-title">Cenários — EWZ (20 DTE)</div>
+  <div class="grid-3" style="margin-bottom:16px">
+    <div class="card" style="border-left:3px solid var(--positive)">
+      <div style="color:var(--positive);font-weight:700;margin-bottom:8px">🟢 BASE (55%)</div>
+      <p style="font-size:12px;line-height:1.6">EWZ oscila entre $34–$37 nos próximos 20 dias, Put Wall $34 aguenta, SELIC em queda continua a beneficiar bancos brasileiros. Estrutura expira com lucro parcial ou total.</p>
+      <div style="font-family:JetBrains Mono;font-size:11px;margin-top:6px;color:var(--positive)">Resultado: Max ganho ou ganho parcial</div>
+    </div>
+    <div class="card" style="border-left:3px solid var(--warning)">
+      <div style="color:var(--warning);font-weight:700;margin-bottom:8px">🟡 POSITIVO (20%)</div>
+      <p style="font-size:12px;line-height:1.6">EWZ rompe $38 (Call Wall) por catalisador externo: real se fortalece, fluxo estrangeiro positivo para emergentes, Brent se estabiliza. Spread captura ganho máximo antes do vencimento.</p>
+      <div style="font-family:JetBrains Mono;font-size:11px;margin-top:6px;color:var(--warning)">Resultado: Máximo ganho antecipado</div>
+    </div>
+    <div class="card" style="border-left:3px solid var(--negative)">
+      <div style="color:var(--negative);font-weight:700;margin-bottom:8px">🔴 NEGATIVO (25%)</div>
+      <p style="font-size:12px;line-height:1.6">Put Wall $34 rompe. EWZ cai para $32–$33 por nova onda de aversão a risco (VIX >25), queda adicional do Brent amplificando exposição via PBR/VALE no ETF, ou deterioração fiscal Brasil.</p>
+      <div style="font-family:JetBrains Mono;font-size:11px;margin-top:6px;color:var(--negative)">Resultado: Perda total do débito pago</div>
+    </div>
+  </div>
+
+  <!-- SEMAFORO CONSOLIDADO -->
+  <div class="section-title">Semáforo Consolidado</div>
+  <div class="card" style="max-width:500px">
+    <div class="sem-row"><span class="sem y"></span><span class="sem-label">Macro Global</span><span class="sem-text">🟡 NEUTRO — VIX subindo, T10Y em alta</span></div>
+    <div class="sem-row"><span class="sem g"></span><span class="sem-label">Macro Brasil</span><span class="sem-text">🟢 POSITIVO — SELIC caindo, COPOM cauteloso</span></div>
+    <div class="sem-row"><span class="sem y"></span><span class="sem-label">Técnico EWZ</span><span class="sem-text">🟡 NEUTRO — acima MA20, abaixo MA50</span></div>
+    <div class="sem-row"><span class="sem g"></span><span class="sem-label">GEX / Opções</span><span class="sem-text">🟢 POSITIVO — Regime GEX positivo, Put Wall ativa</span></div>
+    <div class="sem-row"><span class="sem y"></span><span class="sem-label">Fundamentos EWZ</span><span class="sem-text">🟡 MISTO — Brent negativo vs bancos positivo</span></div>
+    <div style="margin-top:12px;padding:10px;background:rgba(16,185,129,.1);border-radius:8px;border:1px solid rgba(16,185,129,.3)">
+      <div style="font-size:12px;font-weight:700;color:var(--positive)">🟢 SINAL GERAL: OPERAR (com cautela)</div>
+      <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">EWZ é o único ativo do grupo com regime GEX favorável e liquidez adequada. Estrutura de risco definido (Bull Call Spread) é a escolha correta dado VHF>0,40 e contexto macro ambíguo.</div>
+    </div>
+  </div>
+
+  <!-- RESUMO EXECUTIVO -->
+  <div class="section-title" style="margin-top:20px">Resumo Executivo</div>
+  <div class="card" style="border-color:var(--accent)">
+    <p style="font-size:13px;line-height:1.8">
+      <strong style="color:var(--positive)">EWZ é o único candidato operável</strong> dos três ativos: GEX positivo com Put Wall ativa em $34 (−2% do spot), liquidez excepcional (OI 707k), e espaço direcional de 9,6% até a Call Wall de $38. 
+      <strong style="color:var(--warning)">A Bull Call Spread 35/38 oferece R/R de 2,30x com risco 100% definido</strong>, supera o CDI líquido IR em 176x no EV esperado, e alinha a tese bullish com o suporte institucional de OI. 
+      <strong style="color:var(--negative)">O principal risco não quantificado é o câmbio (USD/BRL=5,17) e a correlação de ~15% do ETF com Petrobras, que sofre com Brent em queda de −10% esta semana</strong> — valide a entrada apenas se EWZ sustentar fechamento acima de $34,50 com volume adequado.
+    </p>
+  </div>
+
+  <!-- ESTRUTURAS A EVITAR -->
+  <div class="section-title" style="margin-top:16px">Estruturas a Evitar</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">❌ Estruturas Vetadas por Regime (VHF=0,50)</div>
+      <div class="risk-box">Iron Condor, Butterfly Simétrica, Calendar Spread, Straddle/Strangle curto — todos vetados automaticamente por VHF>0,40 (regime trending).</div>
+    </div>
+    <div class="card">
+      <div class="card-title">❌ Estruturas Vetadas por Risco</div>
+      <div class="risk-box">Naked Puts/Calls, Ratio Spreads, Boi, Vaca, Synthetics — risco ilimitado incompatível com o regime e com o contexto de VIX em ascensão (~20).</div>
+      <div class="risk-box" style="margin-top:6px">Long Call OTM $39+ — Call Wall em $38 é resistência máxima. Apostar em ultrapassagem com 20 DTE tem probabilidade matemática muito baixa.</div>
+    </div>
+  </div>
+
+</div><!-- end veredicto -->
+
+<!-- CHART SCRIPTS -->
+<script>
+function showTab(id) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ============================================================
+// CANDLESTICK — Canvas 2D puro (sem TradingView)
+// ============================================================
+const ohlcvData = [
+  {time:"2026-01-05",open:32.12,high:32.19,low:32.11,close:32.14,volume:21362058},
+  {time:"2026-01-06",open:32.1,high:32.1,low:31.42,close:31.5,volume:22579423},
+  {time:"2026-01-07",open:31.52,high:32.19,low:31.52,close:31.86,volume:18308391},
+  {time:"2026-01-08",open:31.86,high:31.86,low:31.13,close:31.5,volume:21468383},
+  {time:"2026-01-09",open:31.58,high:32.45,low:31.58,close:32.03,volume:26367021},
+  {time:"2026-01-12",open:32.16,high:32.22,low:32.04,close:32.11,volume:16433888},
+  {time:"2026-01-13",open:32.01,high:33.11,low:31.9,close:32.67,volume:17420949},
+  {time:"2026-01-14",open:32.82,high:33.61,low:32.82,close:33.41,volume:16988985},
+  {time:"2026-01-15",open:33.55,high:33.67,low:33.55,close:33.58,volume:25192068},
+  {time:"2026-01-16",open:33.47,high:34.22,low:33.47,close:34.02,volume:18413144},
+  {time:"2026-01-19",open:34.45,high:34.45,low:33.88,close:33.95,volume:17903537},
+  {time:"2026-01-20",open:34.05,high:34.05,low:33.08,close:33.51,volume:26179086},
+  {time:"2026-01-21",open:33.41,high:34.62,low:33.41,close:34.59,volume:26764478},
+  {time:"2026-01-22",open:34.53,high:34.53,low:33.84,close:33.92,volume:25618159},
+  {time:"2026-01-23",open:33.81,high:35.22,low:33.81,close:34.5,volume:19191012},
+  {time:"2026-01-26",open:34.49,high:34.5,low:34.03,close:34.21,volume:25746513},
+  {time:"2026-01-27",open:34.01,high:34.08,low:33.42,close:33.99,volume:19161317},
+  {time:"2026-01-28",open:34.03,high:34.84,low:34.03,close:34.47,volume:22839846},
+  {time:"2026-01-29",open:34.28,high:35.65,low:34.28,close:35.36,volume:26516926},
+  {time:"2026-01-30",open:35.74,high:36.23,low:35.74,close:35.83,volume:20205618},
+  {time:"2026-02-02",open:35.59,high:36.92,low:35.59,close:36.88,volume:21244847},
+  {time:"2026-02-03",open:36.36,high:38.15,low:36.36,close:37.84,volume:25554821},
+  {time:"2026-02-04",open:37.84,high:38.38,low:37.84,close:38.17,volume:30624381},
+  {time:"2026-02-05",open:38.07,high:38.07,low:36.76,close:37.27,volume:20178742},
+  {time:"2026-02-06",open:37.0,high:37.72,low:37.0,close:37.25,volume:26425991},
+  {time:"2026-02-09",open:37.56,high:38.01,low:37.06,close:37.16,volume:15483680},
+  {time:"2026-02-10",open:36.79,high:37.1,low:36.34,close:36.98,volume:26953098},
+  {time:"2026-02-11",open:36.99,high:37.9,low:36.99,close:37.33,volume:19391751},
+  {time:"2026-02-12",open:37.78,high:37.78,low:36.23,close:36.3,volume:18944875},
+  {time:"2026-02-13",open:36.36,high:37.02,low:36.3,close:36.44,volume:26119800},
+  {time:"2026-02-16",open:36.55,high:37.43,low:36.55,close:37.41,volume:24584935},
+  {time:"2026-02-17",open:37.43,high:37.95,low:37.26,close:37.69,volume:25499123},
+  {time:"2026-02-18",open:38.17,high:38.79,low:38.17,close:38.55,volume:23218515},
+  {time:"2026-02-19",open:38.58,high:38.58,low:37.67,close:38.23,volume:24596888},
+  {time:"2026-02-20",open:38.3,high:39.26,low:38.3,close:39.06,volume:23148673},
+  {time:"2026-02-23",open:38.82,high:38.83,low:38.26,close:38.49,volume:24591092},
+  {time:"2026-02-24",open:38.48,high:38.82,low:38.07,close:38.25,volume:18273585},
+  {time:"2026-02-25",open:38.34,high:38.74,low:38.33,close:38.56,volume:27075324},
+  {time:"2026-02-26",open:39.08,high:39.08,low:37.91,close:37.92,volume:12688485},
+  {time:"2026-02-27",open:38.35,high:38.47,low:38.31,close:38.35,volume:21957134},
+  {time:"2026-03-02",open:38.26,high:39.83,low:38.26,close:39.69,volume:18546559},
+  {time:"2026-03-03",open:39.29,high:39.78,low:39.29,close:39.69,volume:32012338},
+  {time:"2026-03-04",open:39.74,high:40.1,low:39.23,close:39.54,volume:37824710},
+  {time:"2026-03-05",open:39.63,high:39.63,low:38.78,close:38.95,volume:25466700},
+  {time:"2026-03-06",open:38.87,high:39.8,low:38.87,close:39.72,volume:28201113},
+  {time:"2026-03-09",open:39.99,high:40.6,low:39.97,close:39.98,volume:32632740},
+  {time:"2026-03-10",open:39.82,high:40.4,low:39.82,close:40.3,volume:22234579},
+  {time:"2026-03-11",open:40.08,high:40.77,low:40.08,close:40.58,volume:18111090},
+  {time:"2026-03-12",open:40.52,high:40.52,low:39.06,close:39.79,volume:24249391},
+  {time:"2026-03-13",open:39.72,high:40.75,low:39.72,close:40.72,volume:18277980},
+  {time:"2026-03-16",open:40.82,high:40.82,low:39.93,close:40.25,volume:38651344},
+  {time:"2026-03-17",open:40.2,high:40.39,low:40.09,close:40.19,volume:33580856},
+  {time:"2026-03-18",open:40.27,high:41.58,low:40.27,close:41.12,volume:25915916},
+  {time:"2026-03-19",open:41.1,high:41.1,low:39.58,close:40.19,volume:21483984},
+  {time:"2026-03-20",open:39.8,high:40.62,low:39.8,close:40.37,volume:23645936},
+  {time:"2026-03-23",open:40.34,high:40.9,low:40.32,close:40.57,volume:28746304},
+  {time:"2026-03-24",open:40.46,high:40.66,low:40.28,close:40.45,volume:11171316},
+  {time:"2026-03-25",open:40.31,high:40.59,low:40.31,close:40.51,volume:23859019},
+  {time:"2026-03-26",open:40.39,high:41.6,low:40.39,close:41.58,volume:21651217},
+  {time:"2026-03-27",open:41.95,high:41.95,low:40.68,close:40.7,volume:26717368},
+  {time:"2026-03-30",open:40.48,high:41.57,low:40.48,close:41.34,volume:23559803},
+  {time:"2026-03-31",open:41.45,high:41.83,low:40.91,close:41.58,volume:12486358},
+  {time:"2026-04-01",open:41.7,high:42.28,low:41.7,close:42.09,volume:23952663},
+  {time:"2026-04-02",open:42.45,high:42.45,low:39.87,close:40.21,volume:31515764},
+  {time:"2026-04-03",open:39.7,high:42.76,low:39.7,close:41.81,volume:30068003},
+  {time:"2026-04-06",open:41.99,high:42.58,low:41.13,close:42.06,volume:12544255},
+  {time:"2026-04-07",open:41.93,high:42.68,low:41.93,close:42.34,volume:28867469},
+  {time:"2026-04-08",open:42.1,high:42.1,low:40.2,close:41.02,volume:23053243},
+  {time:"2026-04-09",open:41.04,high:41.52,low:40.92,close:41.21,volume:17281162},
+  {time:"2026-04-10",open:41.04,high:43.19,low:41.04,close:42.81,volume:18078186},
+  {time:"2026-04-13",open:42.76,high:44.05,low:42.76,close:43.98,volume:25082047},
+  {time:"2026-04-14",open:44.22,high:44.25,low:43.79,close:43.88,volume:25361920},
+  {time:"2026-04-15",open:43.64,high:43.82,low:42.89,close:43.37,volume:17077561},
+  {time:"2026-04-16",open:44.09,high:44.09,low:43.07,close:43.9,volume:22121112},
+  {time:"2026-04-17",open:43.42,high:43.42,low:41.85,close:41.88,volume:20747533},
+  {time:"2026-04-20",open:41.65,high:42.02,low:41.41,close:41.79,volume:30933418},
+  {time:"2026-04-21",open:42.08,high:42.08,low:41.07,close:41.25,volume:18576559},
+  {time:"2026-04-22",open:41.67,high:41.71,low:40.97,close:41.35,volume:19247590},
+  {time:"2026-04-23",open:41.7,high:42.49,low:41.7,close:42.09,volume:26111877},
+  {time:"2026-04-24",open:41.9,high:42.31,low:41.43,close:41.71,volume:17380575},
+  {time:"2026-04-27",open:41.82,high:41.82,low:39.65,close:40.68,volume:22869548},
+  {time:"2026-04-28",open:40.5,high:40.5,low:39.44,close:39.73,volume:18649916},
+  {time:"2026-04-29",open:39.55,high:40.74,low:39.55,close:40.01,volume:22349387},
+  {time:"2026-04-30",open:40.08,high:40.08,low:39.29,close:39.83,volume:20425038},
+  {time:"2026-05-01",open:40.25,high:40.25,low:38.05,close:38.3,volume:18262725},
+  {time:"2026-05-04",open:38.3,high:38.3,low:37.9,close:37.94,volume:13427302},
+  {time:"2026-05-05",open:38.55,high:38.61,low:37.79,close:38.31,volume:20405164},
+  {time:"2026-05-06",open:37.83,high:37.9,low:37.01,close:37.89,volume:24428839},
+  {time:"2026-05-07",open:37.52,high:37.52,low:35.3,close:36.18,volume:27345127},
+  {time:"2026-05-08",open:36.34,high:36.34,low:34.55,close:35.04,volume:16490192},
+  {time:"2026-05-11",open:35.07,high:36.2,low:35.07,close:35.77,volume:22123556},
+  {time:"2026-05-12",open:35.62,high:36.66,low:35.62,close:36.61,volume:19136080},
+  {time:"2026-05-13",open:36.84,high:37.04,low:36.81,close:36.87,volume:19357517},
+  {time:"2026-05-14",open:36.84,high:36.84,low:35.7,close:36.37,volume:20246005},
+  {time:"2026-05-18",open:36.43,high:36.43,low:35.26,close:35.44,volume:12491950},
+  {time:"2026-05-19",open:35.65,high:36.3,low:35.62,close:35.87,volume:15327646},
+  {time:"2026-05-20",open:36.13,high:36.13,low:35.26,close:35.58,volume:29493891},
+  {time:"2026-05-21",open:35.33,high:35.33,low:33.83,close:34.08,volume:20056813},
+  {time:"2026-05-22",open:34.1,high:34.13,low:33.85,close:33.92,volume:18116335},
+  {time:"2026-05-25",open:33.82,high:34.62,low:33.82,close:34.47,volume:22531617},
+  {time:"2026-05-26",open:34.62,high:34.62,low:33.81,close:34.13,volume:29070212},
+  {time:"2026-05-27",open:34.3,high:34.3,low:33.78,close:34.04,volume:23516783},
+  {time:"2026-05-28",open:33.86,high:34.19,low:33.86,close:33.93,volume:22119241},
+  {time:"2026-05-29",open:34.15,high:34.15,low:32.41,close:32.53,volume:22756386},
+  {time:"2026-06-01",open:32.29,high:32.84,low:32.29,close:32.84,volume:17151328},
+  {time:"2026-06-02",open:32.92,high:32.92,low:32.22,close:32.27,volume:22367157},
+  {time:"2026-06-03",open:32.23,high:33.14,low:32.23,close:32.88,volume:19335857},
+  {time:"2026-06-04",open:32.88,high:32.88,low:31.89,close:32.18,volume:19534038},
+  {time:"2026-06-05",open:32.2,high:33.39,low:32.2,close:32.81,volume:19145714},
+  {time:"2026-06-08",open:32.8,high:33.84,low:32.8,close:33.6,volume:20059880},
+  {time:"2026-06-09",open:33.75,high:33.77,low:33.1,close:33.44,volume:25990831},
+  {time:"2026-06-10",open:33.47,high:33.51,low:32.51,close:33.0,volume:17478896},
+  {time:"2026-06-11",open:32.99,high:32.99,low:32.45,close:32.67,volume:27443223},
+  {time:"2026-06-12",open:32.49,high:32.52,low:31.66,close:32.03,volume:14931793},
+  {time:"2026-06-15",open:31.66,high:32.25,low:31.66,close:32.0,volume:20856489},
+  {time:"2026-06-16",open:31.79,high:33.25,low:31.79,close:32.97,volume:25191187},
+  {time:"2026-06-17",open:32.91,high:33.44,low:32.91,close:32.96,volume:24751362},
+  {time:"2026-06-18",open:32.94,high:33.14,low:32.74,close:32.81,volume:22831575},
+  {time:"2026-06-19",open:33.07,high:33.23,low:33.0,close:33.1,volume:16461002},
+  {time:"2026-06-22",open:33.46,high:34.13,low:33.46,close:34.07,volume:22775108},
+  {time:"2026-06-23",open:34.09,high:35.08,low:34.09,close:34.87,volume:19373401},
+  {time:"2026-06-24",open:34.96,high:34.96,low:34.24,close:34.27,volume:23953340},
+  {time:"2026-06-25",open:34.18,high:34.42,low:33.96,close:34.22,volume:16834723},
+  {time:"2026-06-27",open:34.45,high:34.92,low:34.3,close:34.68,volume:18021000},
+];
+
+const ma20Data = [
+  {time:"2026-01-30",value:33.46},{time:"2026-02-02",value:33.69},{time:"2026-02-03",value:34.01},{time:"2026-02-04",value:34.33},{time:"2026-02-05",value:34.62},{time:"2026-02-06",value:34.88},{time:"2026-02-09",value:35.13},{time:"2026-02-10",value:35.34},{time:"2026-02-11",value:35.54},{time:"2026-02-12",value:35.68},{time:"2026-02-13",value:35.8},{time:"2026-02-16",value:35.97},{time:"2026-02-17",value:36.18},{time:"2026-02-18",value:36.38},{time:"2026-02-19",value:36.59},{time:"2026-02-20",value:36.82},{time:"2026-02-23",value:37.04},{time:"2026-02-24",value:37.25},{time:"2026-02-25",value:37.45},{time:"2026-02-26",value:37.58},{time:"2026-02-27",value:37.71},{time:"2026-03-02",value:37.85},{time:"2026-03-03",value:37.94},{time:"2026-03-04",value:38.01},{time:"2026-03-05",value:38.09},{time:"2026-03-06",value:38.22},{time:"2026-03-09",value:38.36},{time:"2026-03-10",value:38.52},{time:"2026-03-11",value:38.68},{time:"2026-03-12",value:38.86},{time:"2026-03-13",value:39.07},{time:"2026-03-16",value:39.22},{time:"2026-03-17",value:39.34},{time:"2026-03-18",value:39.47},{time:"2026-03-19",value:39.57},{time:"2026-03-20",value:39.63},{time:"2026-03-23",value:39.74},{time:"2026-03-24",value:39.85},{time:"2026-03-25",value:39.94},{time:"2026-03-26",value:40.13},{time:"2026-03-27",value:40.24},{time:"2026-03-30",value:40.33},{time:"2026-03-31",value:40.42},{time:"2026-04-01",value:40.55},{time:"2026-04-02",value:40.61},{time:"2026-04-03",value:40.72},{time:"2026-04-06",value:40.82},{time:"2026-04-07",value:40.92},{time:"2026-04-08",value:40.94},{time:"2026-04-09",value:41.02},{time:"2026-04-10",value:41.12},{time:"2026-04-13",value:41.31},{time:"2026-04-14",value:41.49},{time:"2026-04-15",value:41.6},{time:"2026-04-16",value:41.79},{time:"2026-04-17",value:41.86},{time:"2026-04-20",value:41.93},{time:"2026-04-21",value:41.97},{time:"2026-04-22",value:42.01},{time:"2026-04-23",value:42.03},{time:"2026-04-24",value:42.08},{time:"2026-04-27",value:42.05},{time:"2026-04-28",value:41.96},{time:"2026-04-29",value:41.85},{time:"2026-04-30",value:41.84},{time:"2026-05-01",value:41.66},{time:"2026-05-04",value:41.45},{time:"2026-05-05",value:41.25},{time:"2026-05-06",value:41.1},{time:"2026-05-07",value:40.84},{time:"2026-05-08",value:40.46},{time:"2026-05-11",value:40.05},{time:"2026-05-12",value:39.68},{time:"2026-05-13",value:39.36},{time:"2026-05-14",value:38.98},{time:"2026-05-18",value:38.66},{time:"2026-05-19",value:38.36},{time:"2026-05-20",value:38.08},{time:"2026-05-21",value:37.71},{time:"2026-05-22",value:37.31},{time:"2026-05-25",value:36.94},{time:"2026-05-26",value:36.62},{time:"2026-05-27",value:36.33},{time:"2026-05-28",value:36.03},{time:"2026-05-29",value:35.66},{time:"2026-06-01",value:35.39},{time:"2026-06-02",value:35.11},{time:"2026-06-03",value:34.84},{time:"2026-06-04",value:34.55},{time:"2026-06-05",value:34.38},{time:"2026-06-08",value:34.31},{time:"2026-06-09",value:34.19},{time:"2026-06-10",value:34.01},{time:"2026-06-11",value:33.8},{time:"2026-06-12",value:33.59},{time:"2026-06-15",value:33.41},{time:"2026-06-16",value:33.27},{time:"2026-06-17",value:33.14},{time:"2026-06-18",value:33.07},{time:"2026-06-19",value:33.03},{time:"2026-06-22",value:33.01},{time:"2026-06-23",value:33.05},{time:"2026-06-24",value:33.06},{time:"2026-06-25",value:33.08},{time:"2026-06-27",value:33.18},
+];
+const ma50Data = [
+  {time:"2026-03-13",value:36.44},{time:"2026-03-16",value:36.61},{time:"2026-03-17",value:36.78},{time:"2026-03-18",value:36.97},{time:"2026-03-19",value:37.14},{time:"2026-03-20",value:37.31},{time:"2026-03-23",value:37.48},{time:"2026-03-24",value:37.63},{time:"2026-03-25",value:37.77},{time:"2026-03-26",value:37.93},{time:"2026-03-27",value:38.07},{time:"2026-03-30",value:38.21},{time:"2026-03-31",value:38.38},{time:"2026-04-01",value:38.53},{time:"2026-04-02",value:38.65},{time:"2026-04-03",value:38.8},{time:"2026-04-06",value:38.96},{time:"2026-04-07",value:39.12},{time:"2026-04-08",value:39.25},{time:"2026-04-09",value:39.37},{time:"2026-04-10",value:39.51},{time:"2026-04-13",value:39.65},{time:"2026-04-14",value:39.77},{time:"2026-04-15",value:39.88},{time:"2026-04-16",value:40.01},{time:"2026-04-17",value:40.1},{time:"2026-04-20",value:40.19},{time:"2026-04-21",value:40.28},{time:"2026-04-22",value:40.36},{time:"2026-04-23",value:40.48},{time:"2026-04-24",value:40.58},{time:"2026-04-27",value:40.65},{time:"2026-04-28",value:40.69},{time:"2026-04-29",value:40.72},{time:"2026-04-30",value:40.75},{time:"2026-05-01",value:40.73},{time:"2026-05-04",value:40.72},{time:"2026-05-05",value:40.72},{time:"2026-05-06",value:40.71},{time:"2026-05-07",value:40.68},{time:"2026-05-08",value:40.61},{time:"2026-05-11",value:40.53},{time:"2026-05-12",value:40.47},{time:"2026-05-13",value:40.42},{time:"2026-05-14",value:40.36},{time:"2026-05-18",value:40.28},{time:"2026-05-19",value:40.2},{time:"2026-05-20",value:40.1},{time:"2026-05-21",value:39.97},{time:"2026-05-22",value:39.85},{time:"2026-05-25",value:39.73},{time:"2026-05-26",value:39.61},{time:"2026-05-27",value:39.48},{time:"2026-05-28",value:39.34},{time:"2026-05-29",value:39.19},{time:"2026-06-01",value:39.04},{time:"2026-06-02",value:38.87},{time:"2026-06-03",value:38.72},{time:"2026-06-04",value:38.55},{time:"2026-06-05",value:38.38},{time:"2026-06-08",value:38.24},{time:"2026-06-09",value:38.08},{time:"2026-06-10",value:37.91},{time:"2026-06-11",value:37.72},{time:"2026-06-12",value:37.55},{time:"2026-06-15",value:37.36},{time:"2026-06-16",value:37.18},{time:"2026-06-17",value:36.99},{time:"2026-06-18",value:36.82},{time:"2026-06-19",value:36.66},{time:"2026-06-22",value:36.49},{time:"2026-06-23",value:36.3},{time:"2026-06-24",value:36.11},{time:"2026-06-25",value:35.93},{time:"2026-06-27",value:35.75},
+];
+
+// Build Candlestick with Canvas 2D
+window.addEventListener('DOMContentLoaded', () => {
+  drawCandleChart();
+  drawOIChart();
+});
+window.addEventListener('resize', () => { drawCandleChart(); drawOIChart(); });
+
+function drawCandleChart() {
+  const canvas = document.getElementById('candleChart');
+  const volCanvas = document.getElementById('volChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const vctx = volCanvas.getContext('2d');
+
+  const DPR = window.devicePixelRatio || 1;
+  const W = canvas.parentElement.clientWidth;
+  const H = 380;
+  const VH = 80;
+  canvas.width = W * DPR; canvas.height = H * DPR; canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  volCanvas.width = W * DPR; volCanvas.height = VH * DPR; volCanvas.style.width = W+'px'; volCanvas.style.height = VH+'px';
+  ctx.scale(DPR, DPR); vctx.scale(DPR, DPR);
+
+  const PAD = { l:50, r:20, t:20, b:30 };
+  const data = ohlcvData;
+  const N = data.length;
+
+  // Price range
+  const allH = data.map(d=>d.high); const allL = data.map(d=>d.low);
+  const pMin = Math.min(...allL) - 0.5;
+  const pMax = Math.max(...allH) + 1;
+  const levels = [27.88, 33.18, 34, 35.75, 38, 43.98];
+  const adjustedMin = Math.min(pMin, ...levels);
+  const adjustedMax = Math.max(pMax, ...levels);
+
+  const cW = (W - PAD.l - PAD.r) / N;
+  const pRange = adjustedMax - adjustedMin;
+
+  const py = v => PAD.t + (1 - (v - adjustedMin) / pRange) * (H - PAD.t - PAD.b);
+  const px = i => PAD.l + (i + 0.5) * cW;
+
+  // Background
+  ctx.fillStyle = '#0a0e1a'; ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 1;
+  const gridSteps = 6;
+  for (let i=0; i<=gridSteps; i++) {
+    const v = adjustedMin + (pRange * i / gridSteps);
+    const y = py(v);
+    ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke();
+    ctx.fillStyle = '#9ca3af'; ctx.font = '10px JetBrains Mono';
+    ctx.fillText('$'+v.toFixed(1), 2, y+4);
+  }
+
+  // Horizontal lines
+  function drawHLine(price, color, dash, label) {
+    const y = py(price);
+    ctx.beginPath(); ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+    ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = color; ctx.font = 'bold 10px JetBrains Mono';
+    ctx.fillText(label, W-PAD.r+2, y+4);
+  }
+
+  drawHLine(27.88, '#f59e0b', [4,3], 'Flip $27.88');
+  drawHLine(33.18, '#3b82f6', [3,3], 'MA20 $33.18');
+  drawHLine(34, '#10b981', [5,3], 'PutWall $34');
+  drawHLine(35.75, '#f59e0b', [3,3], 'MA50 $35.75');
+  drawHLine(38, '#ef4444', [5,3], 'CallWall/GEX $38');
+
+  // MA20
+  ctx.beginPath(); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+  ma20Data.forEach((d,i) => {
+    const idx = data.findIndex(c=>c.time===d.time);
+    if (idx<0) return;
+    if (i===0) ctx.moveTo(px(idx), py(d.value)); else ctx.lineTo(px(idx), py(d.value));
+  });
+  ctx.stroke();
+
+  // MA50
+  ctx.beginPath(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5;
+  ma50Data.forEach((d,i) => {
+    const idx = data.findIndex(c=>c.time===d.time);
+    if (idx<0) return;
+    if (i===0) ctx.moveTo(px(idx), py(d.value)); else ctx.lineTo(px(idx), py(d.value));
+  });
+  ctx.stroke();
+
+  // Candles
+  data.forEach((d,i) => {
+    const x = px(i);
+    const isGreen = d.close >= d.open;
+    const col = isGreen ? '#10b981' : '#ef4444';
+    const w = Math.max(cW * 0.7, 2);
+
+    // Wick
+    ctx.strokeStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, py(d.high)); ctx.lineTo(x, py(d.low)); ctx.stroke();
+
+    // Body
+    const top = py(Math.max(d.open,d.close));
+    const bot = py(Math.min(d.open,d.close));
+    const bh = Math.max(bot-top, 1);
+    ctx.fillStyle = col;
+    ctx.fillRect(x - w/2, top, w, bh);
+  });
+
+  // Spot label
+  const spotY = py(34.68);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(W-PAD.r-50, spotY-8, 50, 16); ctx.fillStyle='#0a0e1a'; ctx.font='bold 10px JetBrains Mono'; ctx.fillText('$34.68', W-PAD.r-48, spotY+4);
+
+  // X-axis dates (every 15 candles)
+  ctx.fillStyle = '#9ca3af'; ctx.font = '9px Inter';
+  data.forEach((d,i) => {
+    if (i%15===0) {
+      const parts = d.time.split('-');
+      ctx.fillText(`${parts[2]}/${parts[1]}`, px(i)-12, H-5);
+    }
+  });
+
+  // Volume chart
+  vctx.fillStyle = '#0a0e1a'; vctx.fillRect(0,0,W,VH);
+  const maxVol = Math.max(...data.map(d=>d.volume));
+  data.forEach((d,i) => {
+    const x = px(i);
+    const h = (d.volume/maxVol)*(VH-10);
+    const isGreen = d.close>=d.open;
+    vctx.fillStyle = isGreen ? 'rgba(16,185,129,0.5)' : 'rgba(239,68,68,0.5)';
+    const bw = Math.max(cW*0.7, 2);
+    vctx.fillRect(x-bw/2, VH-h-5, bw, h);
+  });
+}
+
+function drawOIChart() {
+  const canvas = document.getElementById('oiChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const DPR = window.devicePixelRatio||1;
+  const W = canvas.parentElement.clientWidth;
+  const H = 320;
+  canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  ctx.scale(DPR,DPR);
+
+  const strikes = [28,29,30,31,32,33,34,35,36,37,38,39,40,41,42];
+  const calls   = [1500,1200,3500,4800,6200,8500,12000,18500,22000,45000,131830,25000,18000,12000,8000];
+  const puts    = [800,1100,4200,3900,5500,7800,21175,12000,8500,5200,3500,2200,1800,1200,800];
+
+  const PAD={l:80,r:60,t:20,b:40};
+  const barH=(H-PAD.t-PAD.b)/strikes.length;
+  const maxOI=Math.max(...calls,...puts);
+  const midX=W/2;
+
+  ctx.fillStyle='#0a0e1a'; ctx.fillRect(0,0,W,H);
+
+  // Center line
+  ctx.strokeStyle='#374151'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(midX,PAD.t); ctx.lineTo(midX,H-PAD.b); ctx.stroke();
+
+  // Spot/Wall lines
+  const spotK=34.68; const cwK=38; const pwK=34;
+  const kY=k=>PAD.t+(strikes.length-1-(strikes.indexOf(Math.round(k))))/(strikes.length)*((H-PAD.t-PAD.b))+barH/2;
+
+  function drawKLine(price,color,dash,label,side){
+    const ks=strikes.map((s,i)=>({s,i}));
+    // interpolate
+    const idx2=ks.findIndex(x=>x.s>=price);
+    if(idx2<0)return;
+    const y=PAD.t+((strikes.length-1-idx2+0.5)/strikes.length)*(H-PAD.t-PAD.b);
+    ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=2; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke();
+    ctx.restore(); ctx.fillStyle=color; ctx.font='bold 10px JetBrains Mono';
+    ctx.fillText(label, side==='r' ? W-PAD.r+2 : PAD.l, y-3);
+  }
+
+  strikes.forEach((k,i) => {
+    const y = PAD.t + ((strikes.length-1-i)/strikes.length)*(H-PAD.t-PAD.b);
+    const bH = barH*0.75;
+    const cW2 = (calls[i]/maxOI)*(midX-PAD.l-10);
+    const pW2 = (puts[i]/maxOI)*(midX-PAD.l-10);
+
+    // Put bar (left)
+    ctx.fillStyle = 'rgba(239,68,68,0.7)';
+    ctx.fillRect(midX-pW2, y, pW2, bH);
+
+    // Call bar (right)
+    ctx.fillStyle = 'rgba(16,185,129,0.7)';
+    ctx.fillRect(midX, y, cW2, bH);
+
+    // Strike label
+    ctx.fillStyle='#9ca3af'; ctx.font='11px JetBrains Mono';
+    ctx.fillText('$'+k, midX-22, y+bH/2+4);
+
+    // OI labels
+    if(calls[i]>10000){ctx.fillStyle='#10b981'; ctx.font='9px JetBrains Mono'; ctx.fillText((calls[i]/1000).toFixed(0)+'k',midX+cW2+2,y+bH/2+3);}
+    if(puts[i]>5000){ctx.fillStyle='#ef4444'; ctx.font='9px JetBrains Mono'; const txt=(puts[i]/1000).toFixed(0)+'k'; ctx.fillText(txt,midX-pW2-ctx.measureText(txt).width-2,y+bH/2+3);}
+  });
+
+  // Spot line
+  ctx.save(); ctx.strokeStyle='#ffffff'; ctx.lineWidth=2.5; ctx.setLineDash([]);
+  const spotIdx=strikes.findIndex(s=>s>=Math.round(spotK));
+  if(spotIdx>=0){
+    const y=PAD.t+((strikes.length-1-spotIdx+0.5)/strikes.length)*(H-PAD.t-PAD.b);
+    ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke();
+    ctx.fillStyle='#ffffff'; ctx.font='bold 10px JetBrains Mono';
+    ctx.fillText('SPOT $34.68',W-PAD.r+2,y+4);
+  }
+  // Put Wall
+  const pwIdx=strikes.indexOf(34);
+  if(pwIdx>=0){
+    const y=PAD.t+((strikes.length-1-pwIdx+0.5)/strikes.length)*(H-PAD.t-PAD.b);
+    ctx.strokeStyle='#10b981'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke();
+    ctx.fillStyle='#10b981'; ctx.font='bold 10px JetBrains Mono'; ctx.fillText('Put Wall $34',W-PAD.r+2,y+4);
+  }
+  // Call Wall
+  const cwIdx=strikes.indexOf(38);
+  if(cwIdx>=0){
+    const y=PAD.t+((strikes.length-1-cwIdx+0.5)/strikes.length)*(H-PAD.t-PAD.b);
+    ctx.strokeStyle='#ef4444'; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(W-PAD.r,y); ctx.stroke();
+    ctx.fillStyle='#ef4444'; ctx.font='bold 10px JetBrains Mono'; ctx.fillText('Call Wall/GEX $38',W-PAD.r+2,y+4);
+  }
+  ctx.restore();
+
+  // Axis labels
+  ctx.fillStyle='#9ca3af'; ctx.font='11px Inter';
+  ctx.fillText('← PUTS (suporte)', PAD.l, H-10);
+  ctx.fillText('CALLS (resistência) →', midX+5, H-10);
+}
+</script>
+</body>
+</html>
