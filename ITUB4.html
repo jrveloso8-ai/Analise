@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B3Desk — ITUB4 | 26/06/2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e1a;--surface:#111827;--surface2:#1f2937;--surface3:#374151;
+  --accent:#3b82f6;--accent2:#06b6d4;
+  --green:#22c55e;--green-dim:#16a34a;--green-glow:0 0 8px rgba(34,197,94,.5);
+  --red:#ef4444;--red-dim:#dc2626;--red-glow:0 0 8px rgba(239,68,68,.5);
+  --yellow:#f59e0b;--yellow-glow:0 0 8px rgba(245,158,11,.5);
+  --purple:#a855f7;--cyan:#06b6d4;
+  --text:#f9fafb;--text2:#9ca3af;--text3:#6b7280;
+  --border:#1f2937;--mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh}
+/* ===== TOPBAR ===== */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+.topbar-ticker{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent);letter-spacing:1px}
+.topbar-price{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--green)}
+.topbar-fields{display:flex;flex-wrap:wrap;gap:12px;align-items:center;flex:1}
+.field-group{display:flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 8px}
+.field-label{color:var(--text3);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.editable-field{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--text);min-width:30px;outline:none;border-bottom:1px dashed var(--text3);cursor:text}
+.editable-field:focus{border-bottom-color:var(--accent)}
+.btn-pdf{margin-left:auto;background:var(--accent);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;transition:.2s}
+.btn-pdf:hover{background:#2563eb}
+/* ===== TABS ===== */
+.tabs{background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:2px;padding:0 20px}
+.tab{padding:12px 20px;font-size:13px;font-weight:600;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:.15s;letter-spacing:.3px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{display:none;padding:20px;max-width:1600px;margin:0 auto}
+.tab-content.active{display:block}
+/* ===== CARDS ===== */
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:1fr 1fr}
+.grid-3{grid-template-columns:1fr 1fr 1fr}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.grid-2-1{grid-template-columns:2fr 1fr}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+/* ===== KPI CARDS ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
+.kpi-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.kpi-value{font-family:var(--mono);font-size:20px;font-weight:700}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.kpi.bull .kpi-value{color:var(--green)}
+.kpi.bear .kpi-value{color:var(--red)}
+.kpi.neutral .kpi-value{color:var(--yellow)}
+.kpi.accent .kpi-value{color:var(--accent)}
+/* ===== SEMAFOROS ===== */
+.sema-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.sema-row:last-child{border-bottom:none}
+.sema-label{flex:1;font-size:13px}
+.sema-value{font-family:var(--mono);font-size:13px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.dot.green{background:var(--green);box-shadow:var(--green-glow)}
+.dot.red{background:var(--red);box-shadow:var(--red-glow)}
+.dot.yellow{background:var(--yellow);box-shadow:var(--yellow-glow)}
+/* ===== TABELAS ===== */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--surface2);color:var(--text3);text-transform:uppercase;font-size:10px;letter-spacing:.5px;padding:8px 10px;text-align:left}
+td{padding:8px 10px;border-bottom:1px solid var(--border)}
+tr:hover td{background:rgba(255,255,255,.02)}
+.tag-veto{background:rgba(239,68,68,.15);color:var(--red);font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600}
+.tag-ok{background:rgba(34,197,94,.15);color:var(--green);font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600}
+.tag-warn{background:rgba(245,158,11,.15);color:var(--yellow);font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600}
+/* ===== ESTRUTURA CARD ===== */
+.struct-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.struct-title{font-size:16px;font-weight:700;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.rank-badge{background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:12px}
+.struct-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.struct-field{font-size:12px}
+.struct-field .sf-label{color:var(--text3);margin-bottom:2px;font-size:11px}
+.struct-field .sf-val{font-family:var(--mono);font-weight:600}
+.greek-row{display:flex;gap:20px;padding:10px 0;background:var(--surface2);border-radius:6px;padding:8px 12px;margin:10px 0}
+.greek-item{text-align:center}
+.greek-item .g-label{font-size:10px;color:var(--text3)}
+.greek-item .g-val{font-family:var(--mono);font-size:14px;font-weight:700}
+.payoff-row{display:flex;gap:16px;margin:10px 0}
+.payoff-item{flex:1;background:var(--surface2);border-radius:6px;padding:10px;text-align:center}
+.payoff-item .p-label{font-size:10px;color:var(--text3);margin-bottom:4px}
+.payoff-item .p-val{font-family:var(--mono);font-size:15px;font-weight:700}
+.dots-row{display:flex;gap:3px;align-items:center;margin-top:4px}
+.dot-attempt{width:20px;height:20px;border-radius:50%;border:1px solid var(--border)}
+.dot-attempt.min-win{background:var(--green)}
+.dot-attempt.est-win{background:var(--accent)}
+/* ===== VEREDICTO ===== */
+.verdict-box{background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:20px;margin-bottom:20px}
+.verdict-ticker{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--accent)}
+.verdict-label{display:inline-block;padding:6px 18px;border-radius:20px;font-weight:700;font-size:16px;margin:8px 0}
+.verdict-comprar{background:rgba(34,197,94,.2);color:var(--green);border:1px solid var(--green)}
+.verdict-aguardar{background:rgba(245,158,11,.2);color:var(--yellow);border:1px solid var(--yellow)}
+.verdict-evitar{background:rgba(239,68,68,.2);color:var(--red);border:1px solid var(--red)}
+.verdict-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.vf{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px}
+.vf .vf-label{font-size:10px;color:var(--text3);margin-bottom:4px;text-transform:uppercase}
+.vf .vf-val{font-family:var(--mono);font-weight:600;font-size:14px}
+.exec-summary{background:var(--surface);border-left:3px solid var(--accent);padding:14px 16px;border-radius:4px;font-size:14px;line-height:1.7;color:var(--text2)}
+/* ===== MACRO ITEMS ===== */
+.macro-block{background:var(--surface2);border-radius:8px;padding:14px;margin-bottom:12px}
+.macro-block-title{font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.macro-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:13px}
+.macro-row:last-child{border-bottom:none}
+.macro-key{color:var(--text2)}
+.macro-val{font-family:var(--mono);font-weight:600}
+.cal-event{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.cal-date{font-family:var(--mono);color:var(--text3);min-width:90px}
+.cal-dot{flex-shrink:0;margin-top:3px}
+.cal-desc{flex:1}
+/* ===== POSITION ALERT ===== */
+.pos-alert{background:rgba(245,158,11,.1);border:1px solid var(--yellow);border-radius:8px;padding:14px;margin-bottom:16px}
+.pos-alert-title{color:var(--yellow);font-weight:700;margin-bottom:8px;font-size:13px}
+/* ===== CHART CONTAINER ===== */
+.chart-wrap{position:relative;height:320px;background:var(--surface2);border-radius:8px;padding:8px}
+.chart-crosshair{font-family:var(--mono);font-size:11px;color:var(--text2);padding:4px 0}
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px){.grid-2,.grid-3,.grid-4,.grid-2-1{grid-template-columns:1fr}.struct-grid{grid-template-columns:1fr 1fr}}
+@media print{.tabs,.topbar .btn-pdf{display:none}.tab-content{display:block!important}}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-ticker">ITUB4</div>
+  <div class="topbar-price">R$ <span contenteditable="true" class="editable-field">42,40</span></div>
+  <div class="topbar-fields">
+    <div class="field-group"><span class="field-label">Data</span><span contenteditable="true" class="editable-field">26/06/2026</span></div>
+    <div class="field-group"><span class="field-label">Venc</span><span contenteditable="true" class="editable-field">Jul/26</span></div>
+    <div class="field-group"><span class="field-label">DTE</span><span contenteditable="true" class="editable-field">15</span></div>
+    <div class="field-group"><span class="field-label">SELIC</span><span contenteditable="true" class="editable-field">14,25</span>%</div>
+    <div class="field-group"><span class="field-label">USD/BRL</span><span contenteditable="true" class="editable-field">5,17</span></div>
+    <div class="field-group"><span class="field-label">VIX</span><span contenteditable="true" class="editable-field">18,4</span></div>
+    <div class="field-group"><span class="field-label">Brent</span>US$<span contenteditable="true" class="editable-field">72,60</span></div>
+    <div class="field-group"><span class="field-label">Max Pain</span>R$<span class="editable-field">40,43</span></div>
+  </div>
+  <button class="btn-pdf" onclick="window.print()">📄 Exportar PDF</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab" onclick="showTab('macro')">MACRO</div>
+  <div class="tab active" onclick="showTab('tecnico')">TÉCNICO</div>
+  <div class="tab" onclick="showTab('fundamentos')">FUNDAMENTOS</div>
+  <div class="tab active-hidden" onclick="showTab('opcoes')">OPÇÕES</div>
+  <div class="tab" onclick="showTab('veredicto')">VEREDICTO</div>
+</div>
+
+<!-- ===== TAB MACRO ===== -->
+<div id="tab-macro" class="tab-content">
+  <div class="grid grid-2">
+    <div>
+      <div class="macro-block">
+        <div class="macro-block-title">🌐 Macro Global</div>
+        <div class="macro-row"><span class="macro-key">Fed / FOMC</span><span class="macro-val" style="color:var(--yellow)">Neutro-Dovish | Próx: Set/2026</span></div>
+        <div class="macro-row"><span class="macro-key">S&amp;P 500</span><span class="macro-val" style="color:var(--green)">7.333 | Tendência: Alta</span></div>
+        <div class="macro-row"><span class="macro-key">VIX</span><span class="macro-val" style="color:var(--green)">18,4 — Complacência (abaixo de 20)</span></div>
+        <div class="macro-row"><span class="macro-key">DXY</span><span class="macro-val">101,1 | Dólar enfraquecendo</span></div>
+        <div class="macro-row"><span class="macro-key">Brent</span><span class="macro-val" style="color:var(--red)">US$ 72,60 — Queda -3,8% hoje (excesso oferta)</span></div>
+        <div class="macro-row"><span class="macro-key">Ouro</span><span class="macro-val" style="color:var(--green)">US$ 4.096 +1,2% (Risk-off parcial)</span></div>
+      </div>
+      <div class="macro-block">
+        <div class="macro-block-title">🇧🇷 Macro Brasil</div>
+        <div class="macro-row"><span class="macro-key">SELIC</span><span class="macro-val" style="color:var(--green)">14,25% a.a. (corte 0,25pp em 17/06)</span></div>
+        <div class="macro-row"><span class="macro-key">COPOM — Próxima</span><span class="macro-val">4–5 Agosto 2026</span></div>
+        <div class="macro-row"><span class="macro-key">IPCA 12m</span><span class="macro-val" style="color:var(--red)">~5,2% (meta: 3% | teto: 4,5%)</span></div>
+        <div class="macro-row"><span class="macro-key">Focus Selic fim 2026</span><span class="macro-val">13,50% (Safra) | ~14,00% (consenso)</span></div>
+        <div class="macro-row"><span class="macro-key">Tom COPOM</span><span class="macro-val" style="color:var(--yellow)">Cauteloso — sem pre-commit de cortes</span></div>
+        <div class="macro-row"><span class="macro-key">USD/BRL</span><span class="macro-val" style="color:var(--green)">R$ 5,17 (enfraquecendo, abaixo do mês)</span></div>
+        <div class="macro-row"><span class="macro-key">Risco Fiscal</span><span class="macro-val" style="color:var(--yellow)">MÉDIO — expectativas desancoradas</span></div>
+        <div class="macro-row"><span class="macro-key">Ibovespa</span><span class="macro-val" style="color:var(--green)">173.295 +0,76% hoje</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="macro-block">
+        <div class="macro-block-title">🏦 Impacto Macro em ITUB4</div>
+        <div class="macro-row"><span class="macro-key">SELIC 14,25%</span><span class="macro-val" style="color:var(--green)">POSITIVO — NII elevado, spread amplo</span></div>
+        <div class="macro-row"><span class="macro-key">Ritmo lento de cortes</span><span class="macro-val" style="color:var(--green)">POSITIVO — margens pressionadas por mais tempo</span></div>
+        <div class="macro-row"><span class="macro-key">IPCA 5,2% vs meta</span><span class="macro-val" style="color:var(--yellow)">NEUTRO — pressiona inadimplência PF/PME</span></div>
+        <div class="macro-row"><span class="macro-key">Atividade econômica</span><span class="macro-val" style="color:var(--green)">POSITIVO — crédito crescendo 7-9% a/a</span></div>
+        <div class="macro-row"><span class="macro-key">Geopolítica (Oriente Médio)</span><span class="macro-val" style="color:var(--yellow)">NEUTRO — risco indireto via inflação</span></div>
+        <div class="macro-row"><span class="macro-key">VIX &lt;20</span><span class="macro-val" style="color:var(--green)">POSITIVO — apetite a risco saudável</span></div>
+      </div>
+      <div class="macro-block">
+        <div class="macro-block-title">📅 Calendário — Próximos 30 Dias</div>
+        <div class="cal-event">
+          <div class="cal-date">27/06/2026</div>
+          <div class="cal-dot"><span class="dot yellow" style="display:inline-block"></span></div>
+          <div class="cal-desc">PCE EUA (Maio) — barômetro Fed. Impacto: DXY / Emergentes</div>
+        </div>
+        <div class="cal-event">
+          <div class="cal-date">14/07/2026</div>
+          <div class="cal-dot"><span class="dot red" style="display:inline-block"></span></div>
+          <div class="cal-desc">IPCA-15 Julho — dado pré-COPOM. Alto impacto curva DI</div>
+        </div>
+        <div class="cal-event">
+          <div class="cal-date">17/07/2026</div>
+          <div class="cal-dot"><span class="dot red" style="display:inline-block"></span></div>
+          <div class="cal-desc">⚠️ VENCIMENTO OPÇÕES ITUB4 — expiração BCS aberto</div>
+        </div>
+        <div class="cal-event">
+          <div class="cal-date">~05/08/2026</div>
+          <div class="cal-dot"><span class="dot yellow" style="display:inline-block"></span></div>
+          <div class="cal-desc">Resultado 2T26 Itaú (estimado). Catalisador fundamental</div>
+        </div>
+        <div class="cal-event">
+          <div class="cal-date">04-05/08/2026</div>
+          <div class="cal-dot"><span class="dot red" style="display:inline-block"></span></div>
+          <div class="cal-desc">COPOM — Decisão SELIC. Curva DI / NII Itaú diretamente</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB TÉCNICO ===== -->
+<div id="tab-tecnico" class="tab-content active">
+  
+  <!-- KPIs rápidos -->
+  <div class="kpi-grid">
+    <div class="kpi bull"><div class="kpi-label">Spot</div><div class="kpi-value">R$ 42,40</div><div class="kpi-sub">26/06/2026</div></div>
+    <div class="kpi bear"><div class="kpi-label">Max Pain</div><div class="kpi-value">R$ 40,43</div><div class="kpi-sub">⚠ R$1,97 abaixo do spot</div></div>
+    <div class="kpi bear"><div class="kpi-label">RSI (14)</div><div class="kpi-value">84,9</div><div class="kpi-sub">🔴 Sobrecomprado</div></div>
+    <div class="kpi neutral"><div class="kpi-label">VHF (14)</div><div class="kpi-value">0,293</div><div class="kpi-sub">⬛ RANGING (&lt;0,40)</div></div>
+    <div class="kpi bull"><div class="kpi-label">vs MA20</div><div class="kpi-value">+6,1%</div><div class="kpi-sub">MA20: R$ 39,98</div></div>
+    <div class="kpi bull"><div class="kpi-label">vs MA50</div><div class="kpi-value">+3,4%</div><div class="kpi-sub">MA50: R$ 41,02</div></div>
+    <div class="kpi bull"><div class="kpi-label">vs MA200</div><div class="kpi-value">+6,7%</div><div class="kpi-sub">MA200: R$ 39,74</div></div>
+    <div class="kpi"><div class="kpi-label">ATR (14)</div><div class="kpi-value">R$ 0,97</div><div class="kpi-sub">Stop 1,5×: R$ 40,95</div></div>
+  </div>
+
+  <div class="grid grid-2-1">
+    <!-- Candlestick Canvas -->
+    <div class="card">
+      <div class="card-title">ITUB4 — Candlestick Diário (6 meses) | MA20 · MA50 · MA200</div>
+      <div class="chart-crosshair" id="crosshair-info">Passe o mouse sobre o gráfico</div>
+      <div class="chart-wrap">
+        <canvas id="candleCanvas"></canvas>
+      </div>
+      <div style="height:80px;margin-top:6px;">
+        <canvas id="volCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Painel de indicadores -->
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Semáforos Técnicos</div>
+        <div class="sema-row"><div class="dot red"></div><div class="sema-label">Tendência Primária</div><div class="sema-value" style="color:var(--green)">ALTA</div></div>
+        <div class="sema-row"><div class="dot red"></div><div class="sema-label">Momentum RSI+MACD</div><div class="sema-value" style="color:var(--red)">SOBRECOMPRADO</div></div>
+        <div class="sema-row"><div class="dot yellow"></div><div class="sema-label">Volume</div><div class="sema-value" style="color:var(--yellow)">NEUTRO (0,76×)</div></div>
+        <div class="sema-row"><div class="dot green"></div><div class="sema-label">Regime VHF</div><div class="sema-value" style="color:var(--green)">RANGING (0,293)</div></div>
+        <div class="sema-row"><div class="dot red"></div><div class="sema-label">BB %B</div><div class="sema-value" style="color:var(--red)">1,05 — Acima da Banda</div></div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Indicadores</div>
+        <table>
+          <tr><th>Indicador</th><th>Valor</th><th>Status</th></tr>
+          <tr><td>MA20</td><td style="font-family:var(--mono)">R$ 39,98</td><td style="color:var(--green)">↑ Acima</td></tr>
+          <tr><td>MA50</td><td style="font-family:var(--mono)">R$ 41,02</td><td style="color:var(--green)">↑ Acima</td></tr>
+          <tr><td>MA200</td><td style="font-family:var(--mono)">R$ 39,74</td><td style="color:var(--green)">↑ Acima</td></tr>
+          <tr><td>RSI(14)</td><td style="font-family:var(--mono)">84,9</td><td style="color:var(--red)">Sobrecomprado</td></tr>
+          <tr><td>MACD Hist</td><td style="font-family:var(--mono)">+0,362</td><td style="color:var(--green)">Positivo</td></tr>
+          <tr><td>BB %B</td><td style="font-family:var(--mono)">1,047</td><td style="color:var(--red)">Acima da banda sup.</td></tr>
+          <tr><td>ATR(14)</td><td style="font-family:var(--mono)">R$ 0,969</td><td style="color:var(--text2)">—</td></tr>
+          <tr><td>HV10</td><td style="font-family:var(--mono)">18,8%</td><td style="color:var(--green)">Em queda</td></tr>
+          <tr><td>HV21</td><td style="font-family:var(--mono)">20,7%</td><td style="color:var(--text2)">—</td></tr>
+          <tr><td>HV63</td><td style="font-family:var(--mono)">25,1%</td><td style="color:var(--text2)">—</td></tr>
+          <tr><td>Vol/MA20</td><td style="font-family:var(--mono)">0,76×</td><td style="color:var(--yellow)">Abaixo da média</td></tr>
+          <tr><td>Drawdown atual</td><td style="font-family:var(--mono)">-12,7%</td><td style="color:var(--yellow)">vs max -21,3%</td></tr>
+          <tr><td>%52 semanas</td><td style="font-family:var(--mono)">64,6%</td><td style="color:var(--text2)">Lo:30,57 Hi:48,88</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">Suportes / Resistências</div>
+        <div class="grid grid-2">
+          <div>
+            <div style="color:var(--text3);font-size:10px;margin-bottom:6px">SUPORTES</div>
+            <div class="sema-row"><div class="dot green"></div><div class="sema-label">Max Pain</div><div class="sema-value" style="color:var(--green);font-family:var(--mono)">R$ 40,43</div></div>
+            <div class="sema-row"><div class="dot green"></div><div class="sema-label">OI Puts (top)</div><div class="sema-value" style="color:var(--green);font-family:var(--mono)">R$ 40,18</div></div>
+            <div class="sema-row"><div class="dot green"></div><div class="sema-label">MA50</div><div class="sema-value" style="color:var(--green);font-family:var(--mono)">R$ 41,02</div></div>
+          </div>
+          <div>
+            <div style="color:var(--text3);font-size:10px;margin-bottom:6px">RESISTÊNCIAS</div>
+            <div class="sema-row"><div class="dot red"></div><div class="sema-label">OI Calls (top)</div><div class="sema-value" style="color:var(--red);font-family:var(--mono)">R$ 40,43</div></div>
+            <div class="sema-row"><div class="dot red"></div><div class="sema-label">Banda Sup BB</div><div class="sema-value" style="color:var(--red);font-family:var(--mono)">R$ 42,19</div></div>
+            <div class="sema-row"><div class="dot red"></div><div class="sema-label">Máx 52s</div><div class="sema-value" style="color:var(--red);font-family:var(--mono)">R$ 48,88</div></div>
+          </div>
+        </div>
+        <div style="margin-top:10px;padding:8px;background:var(--surface2);border-radius:6px;font-size:11px;color:var(--yellow)">
+          ⚠️ Stop 1,5×ATR: R$ 40,95 | Stop 2,0×ATR: R$ 40,46
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráfico OI -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">Open Interest por Strike — Julho/2026 | P/C Ratio: 0,983 | Max Pain: R$ 40,43</div>
+    <div style="height:260px"><canvas id="oiChart"></canvas></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px;display:flex;gap:20px;flex-wrap:wrap">
+      <span>■ <span style="color:var(--green)">Calls (resistência potencial)</span></span>
+      <span>■ <span style="color:var(--red)">Puts (suporte potencial)</span></span>
+      <span>— <span style="color:#fff">Spot: R$ 42,40</span></span>
+      <span>-- <span style="color:var(--yellow)">Max Pain: R$ 40,43</span></span>
+      <span style="color:var(--text3)">Concentração máx de calls e puts em R$ 40,43 → risco de pin gravity</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB FUNDAMENTOS ===== -->
+<div id="tab-fundamentos" class="tab-content">
+  <div class="grid grid-2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Qualidade do Negócio</div>
+        <div class="macro-row"><span class="macro-key">Modelo de receita</span><span class="macro-val">NII + Serviços + Seguros (diversificado)</span></div>
+        <div class="macro-row"><span class="macro-key">Moat</span><span class="macro-val" style="color:var(--green)">ALTO — marca, escala, relacionamento</span></div>
+        <div class="macro-row"><span class="macro-key">Gestão</span><span class="macro-val">Milton Maluhy — track record excepcional de eficiência</span></div>
+        <div class="macro-row"><span class="macro-key">Payout</span><span class="macro-val">~70% (JCP mensais + complementares)</span></div>
+        <div class="macro-row"><span class="macro-key">CET1</span><span class="macro-val">12,0% (sólido, acima do requerimento)</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Saúde Financeira — 1T26 <span style="font-size:10px;color:var(--text3)">[fonte: XP, Genial, Seu Dinheiro, 05/05/2026]</span></div>
+        <table>
+          <tr><th>Indicador</th><th>Valor</th><th>Tendência</th><th>Status</th></tr>
+          <tr><td>Lucro Rec. 1T26</td><td style="font-family:var(--mono)">R$ 12,3 bi</td><td>+10,4% a/a</td><td><span class="tag-ok">OK</span></td></tr>
+          <tr><td>ROE</td><td style="font-family:var(--mono)">24,8%</td><td>+2,3pp a/a</td><td><span class="tag-ok">OK</span></td></tr>
+          <tr><td>Índice Eficiência</td><td style="font-family:var(--mono)">37,1%</td><td>Mínima histórica</td><td><span class="tag-ok">OK</span></td></tr>
+          <tr><td>Carteira Crédito</td><td style="font-family:var(--mono)">R$ 1,48 tri</td><td>+7,2% a/a</td><td><span class="tag-ok">OK</span></td></tr>
+          <tr><td>NPL 90+</td><td style="font-family:var(--mono)">1,9%</td><td>+0,1pp t/t (sazonal)</td><td><span class="tag-warn">MONIT</span></td></tr>
+          <tr><td>NII</td><td style="font-family:var(--mono)">R$ 32,3 bi</td><td>+4,0% a/a</td><td><span class="tag-ok">OK</span></td></tr>
+          <tr><td>DY 12m</td><td style="font-family:var(--mono)">7,59%</td><td>—</td><td><span class="tag-ok">OK</span></td></tr>
+          <tr><td>Lucro 2026E</td><td style="font-family:var(--mono)">R$ 52 bi</td><td>+11,1% a/a</td><td><span class="tag-ok">GUID</span></td></tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Valuation <span style="font-size:10px;color:var(--text3)">[fonte: Genial, XP, BB — Jun/2026]</span></div>
+        <table>
+          <tr><th>Múltiplo</th><th>Atual</th><th>Cons.</th><th>Status</th></tr>
+          <tr><td>P/L (12m)</td><td style="font-family:var(--mono)">~9,8×</td><td>~8-10×</td><td><span class="tag-ok">JUSTO</span></td></tr>
+          <tr><td>P/VP</td><td style="font-family:var(--mono)">~2,2×</td><td>~2,0×</td><td><span class="tag-warn">LEVE PRÊMIO</span></td></tr>
+          <tr><td>DY</td><td style="font-family:var(--mono)">7,59%</td><td>&gt;6%</td><td><span class="tag-ok">ATRATIVO</span></td></tr>
+          <tr><td>ROE</td><td style="font-family:var(--mono)">24,8%</td><td>Setor ~18%</td><td><span class="tag-ok">PRÊMIO</span></td></tr>
+        </table>
+        <div style="margin-top:14px">
+          <div class="macro-row"><span class="macro-key">Preço-alvo Genial</span><span class="macro-val" style="color:var(--green)">R$ 53,00 (+25%)</span></div>
+          <div class="macro-row"><span class="macro-key">Preço-alvo XP</span><span class="macro-val" style="color:var(--green)">R$ 51,00 (+20%)</span></div>
+          <div class="macro-row"><span class="macro-key">Preço-alvo BB Inv.</span><span class="macro-val" style="color:var(--yellow)">R$ 48,50 (+14%)</span></div>
+          <div class="macro-row"><span class="macro-key">Consenso estimado</span><span class="macro-val" style="color:var(--green)">~R$ 51,00 (+20%) | COMPRA</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tese Fundamentalista</div>
+        <div class="exec-summary">
+          Itaú é o banco mais bem posicionado da B3: ROE 24,8% (melhor do setor), eficiência histórica, dividend yield de 7,6% com SELIC elevada, e carteira de crédito crescendo acima do sistema (+7-9% a/a). O ambiente de juros altos por mais tempo é <strong>favorável ao NII</strong>. Riscos monitorados: inadimplência PME em normalização pós-programas governamentais, e valuation não barato (P/VP 2,2×). A tese é estrutural — não há "data de validade" clara para o ciclo positivo. Próximo catalisador: resultado 2T26 em agosto e decisão COPOM de agosto.<br><br>
+          <span style="color:var(--yellow)">⚠️ Ponto de atenção: NPL 15-90d subiu para 1,7% (+0,1pp). Indicador antecedente a monitorar no 2T26.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB OPÇÕES ===== -->
+<div id="tab-opcoes" class="tab-content">
+
+  <!-- Alerta posição aberta -->
+  <div class="pos-alert">
+    <div class="pos-alert-title">⚠️ POSIÇÃO ABERTA — BCS ITUBG412 / ITUBG435 | 200 contratos | Venc 17/07/2026</div>
+    <div class="grid grid-4" style="margin-top:10px">
+      <div class="kpi neutral" style="padding:10px"><div class="kpi-label">P&L Estimado</div><div class="kpi-value" style="color:var(--green)">+R$ 5.800</div><div class="kpi-sub">200 contratos</div></div>
+      <div class="kpi neutral" style="padding:10px"><div class="kpi-label">% do Max Ganho</div><div class="kpi-value" style="color:var(--yellow)">24,8%</div><div class="kpi-sub">Max: R$ 1,17/contrato</div></div>
+      <div class="kpi neutral" style="padding:10px"><div class="kpi-label">Spread Atual</div><div class="kpi-value">R$ 1,62</div><div class="kpi-sub">Débito entrada: ~R$1,33</div></div>
+      <div class="kpi neutral" style="padding:10px"><div class="kpi-label">DTE</div><div class="kpi-value" style="color:var(--red)">15 dias</div><div class="kpi-sub">Venc: 17/07/2026</div></div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text2)">
+      <strong style="color:var(--yellow)">RISCO CRÍTICO:</strong> Max Pain em R$ 40,43 está R$ 1,97 abaixo do spot. 
+      Se o mercado convergir para Max Pain no vencimento, o spread perde toda a valorização atual. 
+      Posição theta-negativa (−R$ 56/dia com 200 contratos) — o tempo corre contra.
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-title">Volatilidade</div>
+      <div class="macro-row"><span class="macro-key">IV ATM (BS)</span><span class="macro-val">21,7%</span></div>
+      <div class="macro-row"><span class="macro-key">IV Calls ATM</span><span class="macro-val" style="color:var(--red)">~21,1%</span></div>
+      <div class="macro-row"><span class="macro-key">IV Puts ATM</span><span class="macro-val" style="color:var(--green)">~22,3%</span></div>
+      <div class="macro-row"><span class="macro-key">HV21</span><span class="macro-val">20,7%</span></div>
+      <div class="macro-row"><span class="macro-key">HV63</span><span class="macro-val">25,1%</span></div>
+      <div class="macro-row"><span class="macro-key">IV vs HV21</span><span class="macro-val" style="color:var(--yellow)">+4,5% — OPÇÕES NEUTRAS</span></div>
+      <div class="macro-row"><span class="macro-key">Skew</span><span class="macro-val" style="color:var(--green)">PUT SKEW LEVE (+1,2pp) — proteção cara</span></div>
+      <div class="macro-row"><span class="macro-key">IVR vs HV21</span><span class="macro-val" style="color:var(--yellow)">Neutro (+4,5%) — zona de transição</span></div>
+      <div style="margin-top:12px;padding:10px;background:var(--surface2);border-radius:6px;font-size:12px">
+        <strong style="color:var(--text2)">Interpretação:</strong> IV ligeiramente acima da HV21, mas abaixo da HV63 (25,1%). 
+        Opções não caras nem baratas. Put skew indica que o mercado paga prêmio por proteção 
+        de queda — consistente com posição 12,7% abaixo da máxima histórica.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Gregas da Posição Aberta (200 × BCS 40.68/43.18)</div>
+      <div class="greek-row">
+        <div class="greek-item"><div class="g-label">Delta</div><div class="g-val" style="color:var(--green)">+6.977</div></div>
+        <div class="greek-item"><div class="g-label">Gamma</div><div class="g-val" style="color:var(--red)">−1.349</div></div>
+        <div class="greek-item"><div class="g-label">Theta/dia</div><div class="g-val" style="color:var(--red)">−R$56</div></div>
+        <div class="greek-item"><div class="g-label">Vega</div><div class="g-val" style="color:var(--red)">−R$216</div></div>
+      </div>
+      <div style="font-size:12px;color:var(--text2);margin-top:10px;line-height:1.6">
+        <strong>Delta +6.977:</strong> Exposição direcional alta — cada R$1 de alta em ITUB4 gera ~R$6.977 de ganho na posição.<br>
+        <strong>Gamma negativo −1.349:</strong> O delta cai se o spot subir muito além de 43,18 (short call virando ITM).<br>
+        <strong>Theta −R$56/dia:</strong> Posição perde R$56/dia com o tempo — nos 15 DTE restantes, R$840 de decaimento.<br>
+        <strong>Vega −R$216:</strong> Alta de IV seria marginalmente negativa. Baixo risco.
+      </div>
+      <div style="margin-top:12px;padding:10px;background:rgba(245,158,11,.1);border-radius:6px;border:1px solid var(--yellow);font-size:12px">
+        <strong style="color:var(--yellow)">Gestão recomendada:</strong> Com 24,8% do max capturado e 15 DTE, 
+        a relação risco/retorno está deteriorando. A posição precisa de spot acima de ~R$42,50 
+        no vencimento para atingir payoff máximo. Max Pain em R$40,43 = risco real de zero-out.
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela de estruturas -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">Todas as 14 Estruturas — VHF=0,293 (RANGING &lt;0,40) → Neutras PERMITIDAS | CDI líq. 15d: 0,6147%</div>
+    <table>
+      <tr>
+        <th>Estrutura</th><th>Direção</th><th>EV Estimado</th><th>EV&gt;CDI?</th><th>Prob.Lucro</th><th>Semáforo</th><th>Status</th>
+      </tr>
+      <tr><td>Bull Call Spread</td><td>Alta</td><td style="font-family:var(--mono)">+R$0,45/ct</td><td>✅</td><td>~55%</td><td><div class="dot green" style="display:inline-block"></div></td><td><span class="tag-ok">AVALIAR</span></td></tr>
+      <tr><td>Bull Put Spread (cred.)</td><td>Alta</td><td style="font-family:var(--mono)">+R$0,28/ct</td><td>✅</td><td>~60%</td><td><div class="dot green" style="display:inline-block"></div></td><td><span class="tag-ok">AVALIAR</span></td></tr>
+      <tr><td><strong>Bear Call Spread</strong></td><td>Baixa/Lateral</td><td style="font-family:var(--mono)" style="color:var(--red)">−R$0,02/ct</td><td>❌</td><td>64,2%</td><td><div class="dot red" style="display:inline-block"></div></td><td><span class="tag-veto">EV&lt;CDI</span></td></tr>
+      <tr><td>Bear Put Spread</td><td>Baixa</td><td style="font-family:var(--mono)">−R$0,12/ct</td><td>❌</td><td>~40%</td><td><div class="dot red" style="display:inline-block"></div></td><td><span class="tag-veto">EV&lt;CDI</span></td></tr>
+      <tr><td>Boi (Call ITM + short OTM Put)</td><td>Alta</td><td style="font-family:var(--mono)">~R$0,60/ct</td><td>✅</td><td>~55%</td><td><div class="dot yellow" style="display:inline-block"></div></td><td><span class="tag-warn">CRIT.STOP</span></td></tr>
+      <tr><td>Vaca (Put ITM + short OTM Call)</td><td>Baixa</td><td style="font-family:var(--mono)">~−R$0,20</td><td>❌</td><td>~40%</td><td><div class="dot red" style="display:inline-block"></div></td><td><span class="tag-veto">VETO</span></td></tr>
+      <tr><td>Synthetic Long</td><td>Alta</td><td style="font-family:var(--mono)">~R$1,20</td><td>✅</td><td>~52%</td><td><div class="dot yellow" style="display:inline-block"></div></td><td><span class="tag-warn">CRIT.STOP</span></td></tr>
+      <tr><td>Synthetic Short</td><td>Baixa</td><td style="font-family:var(--mono)">~−R$0,80</td><td>❌</td><td>~48%</td><td><div class="dot red" style="display:inline-block"></div></td><td><span class="tag-veto">VETO</span></td></tr>
+      <tr><td>Ratio Spread 1×2 Alta</td><td>Alta</td><td style="font-family:var(--mono)">~R$0,35</td><td>✅</td><td>~50%</td><td><div class="dot yellow" style="display:inline-block"></div></td><td><span class="tag-warn">CRIT.STOP</span></td></tr>
+      <tr><td>Ratio Spread 1×2 Baixa</td><td>Baixa</td><td style="font-family:var(--mono)">~−R$0,15</td><td>❌</td><td>~45%</td><td><div class="dot red" style="display:inline-block"></div></td><td><span class="tag-veto">VETO</span></td></tr>
+      <tr><td>Iron Condor</td><td>Neutro</td><td style="font-family:var(--mono)">~R$0,20</td><td>✅</td><td>~65%</td><td><div class="dot green" style="display:inline-block"></div></td><td><span class="tag-ok">AVALIAR*</span></td></tr>
+      <tr><td>Butterfly Simétrica</td><td>Neutro</td><td style="font-family:var(--mono)">~R$0,15</td><td>~CDI</td><td>~45%</td><td><div class="dot yellow" style="display:inline-block"></div></td><td><span class="tag-warn">NEUTRO*</span></td></tr>
+      <tr><td>Straddle/Strangle Short</td><td>Neutro-IV</td><td style="font-family:var(--mono)">~R$0,30</td><td>✅</td><td>~55%</td><td><div class="dot yellow" style="display:inline-block"></div></td><td><span class="tag-warn">CRIT.STOP*</span></td></tr>
+      <tr><td>Calendar Spread</td><td>Neutro</td><td style="font-family:var(--mono)">~R$0,10</td><td>❌</td><td>~50%</td><td><div class="dot yellow" style="display:inline-block"></div></td><td><span class="tag-warn">NEUTRO*</span></td></tr>
+    </table>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px">
+      * VHF=0,293 &lt;0,40 → estruturas neutras PERMITIDAS. Porém RSI=84,9 e BB %B=1,047 sugerem exaustão de alta → Bull spreads com DTE curto têm risco de reversão.
+    </div>
+  </div>
+
+  <!-- Top estruturas -->
+  <div style="margin-top:16px">
+    <div class="struct-card">
+      <div class="struct-title"><span class="rank-badge">#1 — GESTÃO POSIÇÃO ABERTA</span> BCS ITUBG412/ITUBG435 — Decisão de Saída Parcial</div>
+      <div style="background:rgba(245,158,11,.08);border:1px solid var(--yellow);border-radius:8px;padding:14px;margin-bottom:14px;font-size:13px;line-height:1.7">
+        <strong style="color:var(--yellow)">RECOMENDAÇÃO: FECHAR 50% AGORA (100 contratos)</strong><br>
+        Fundamento: Com apenas 24,8% do max ganho capturado e 15 DTE restantes, o theta (−R$56/dia) 
+        acelerou. O Max Pain em R$40,43 representa uma queda de R$1,97 (4,6%) — 
+        totalmente dentro de 1 ATR(14) de distância. O risco de pin gravity nos últimos 5 DTE 
+        é real e assimétrico. Fechar 50% cristaliza ~R$2.900 de lucro e mantém exposição 
+        à continuação da alta.
+      </div>
+      <div class="struct-grid">
+        <div class="struct-field"><div class="sf-label">Long</div><div class="sf-val">ITUBG412 (K=40,68) — atual R$2,27</div></div>
+        <div class="struct-field"><div class="sf-label">Short</div><div class="sf-val">ITUBG435 (K=43,18) — atual R$0,65</div></div>
+        <div class="struct-field"><div class="sf-label">Spread atual</div><div class="sf-val" style="color:var(--green)">R$ 1,62 | Débito entrada: ~R$1,33</div></div>
+        <div class="struct-field"><div class="sf-label">P&L 200 contratos</div><div class="sf-val" style="color:var(--green)">+R$ 5.800 (~24,8%)</div></div>
+        <div class="struct-field"><div class="sf-label">Max Pain vs Spot</div><div class="sf-val" style="color:var(--red)">R$ 40,43 (-4,6%)</div></div>
+        <div class="struct-field"><div class="sf-label">Risco Pin</div><div class="sf-val" style="color:var(--red)">REAL — dentro de 1×ATR</div></div>
+      </div>
+      <div class="payoff-row" style="margin-top:14px">
+        <div class="payoff-item"><div class="p-label">Se spot ≥43,18 no venc.</div><div class="p-val" style="color:var(--green)">P&L: +R$23.400</div></div>
+        <div class="payoff-item"><div class="p-label">Se spot =42,40 (atual)</div><div class="p-val" style="color:var(--yellow)">P&L: +R$7.800</div></div>
+        <div class="payoff-item"><div class="p-label">Se spot =40,43 (Max Pain)</div><div class="p-val" style="color:var(--red)">P&L: −R$26.600</div></div>
+        <div class="payoff-item"><div class="p-label">Se spot ≤40,68 (K long)</div><div class="p-val" style="color:var(--red)">P&L: −R$26.600</div></div>
+      </div>
+      <div style="background:var(--surface2);border-radius:8px;padding:12px;margin-top:12px;font-size:12px">
+        <strong>Gestão de risco (100 contratos remanescentes):</strong><br>
+        (a) <strong>Saída total:</strong> Se spot fechar abaixo de R$41,50 (MA50 + 50c de buffer) em qualquer dia<br>
+        (b) <strong>Stop técnico:</strong> MA50 = R$41,02 ou fechamento abaixo de R$40,95 (1,5×ATR)<br>
+        (c) <strong>Saída automática DTE-5:</strong> 12/07/2026 — fechar independente do P&L<br>
+        (d) <strong>Alvo de realização:</strong> Spread atingir R$2,00 (+50% do max teórico)
+      </div>
+    </div>
+
+    <div class="struct-card">
+      <div class="struct-title"><span class="rank-badge">#2</span> Bull Put Spread 42,68/41,68 — Crédito | Nova Estrutura</div>
+      <div class="struct-grid">
+        <div class="struct-field"><div class="sf-label">Vender Put</div><div class="sf-val">ITUBS43 (K=42,68) | IV~20,2%</div></div>
+        <div class="struct-field"><div class="sf-label">Comprar Put</div><div class="sf-val">ITUBS422 (K=41,93) | proteção</div></div>
+        <div class="struct-field"><div class="sf-label">Crédito líquido</div><div class="sf-val" style="color:var(--green)">~R$0,34 por contrato</div></div>
+        <div class="struct-field"><div class="sf-label">Max ganho</div><div class="sf-val" style="color:var(--green)">R$0,34 (crédito)</div></div>
+        <div class="struct-field"><div class="sf-label">Max perda</div><div class="sf-val" style="color:var(--red)">R$0,41 (spread-crédito)</div></div>
+        <div class="struct-field"><div class="sf-label">Break-even</div><div class="sf-val">R$ 42,34 (spot -0,14%)</div></div>
+      </div>
+      <div class="payoff-row" style="margin-top:12px">
+        <div class="payoff-item"><div class="p-label">Prob. Lucro</div><div class="p-val" style="color:var(--green)">~60%</div></div>
+        <div class="payoff-item"><div class="p-label">CDI líq 15d</div><div class="p-val">0,6147%</div></div>
+        <div class="payoff-item"><div class="p-label">Ret. s/ capital</div><div class="p-val" style="color:var(--green)">+82,9%</div></div>
+        <div class="payoff-item"><div class="p-label">EV&gt;CDI</div><div class="p-val" style="color:var(--green)">✅ SIM</div></div>
+      </div>
+      <div style="background:var(--surface2);border-radius:8px;padding:12px;margin-top:12px;font-size:12px">
+        <strong>Break-even tentativas:</strong> Mínimo 4 em 10 para EV&gt;0
+        <div class="dots-row">
+          <div class="dot-attempt min-win"></div><div class="dot-attempt min-win"></div>
+          <div class="dot-attempt min-win"></div><div class="dot-attempt min-win"></div>
+          <div class="dot-attempt" style="background:var(--surface3)"></div>
+          <div class="dot-attempt" style="background:var(--surface3)"></div>
+          <div class="dot-attempt" style="background:var(--surface3)"></div>
+          <div class="dot-attempt" style="background:var(--surface3)"></div>
+          <div class="dot-attempt" style="background:var(--surface3)"></div>
+          <div class="dot-attempt" style="background:var(--surface3)"></div>
+        </div>
+        <br>(a) Entrada: spot acima de R$41,50 | (b) Stop: spot fechar abaixo de R$41,02 (MA50)
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAB VEREDICTO ===== -->
+<div id="tab-veredicto" class="tab-content">
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div>
+      <div class="macro-block" style="margin-bottom:12px">
+        <div class="macro-block-title">📊 Cenários</div>
+        <div style="margin-bottom:10px;padding:10px;background:rgba(34,197,94,.08);border-radius:6px;border-left:3px solid var(--green)">
+          <strong style="color:var(--green)">BASE (55%):</strong> ITUB4 mantém nível acima de R$42 até vencimento das opções (17/07). BCS captura ~60-80% do max ganho. Ação consolida entre R$41-43 aguardando resultado 2T26 em agosto. SELIC estável ou novo corte de 0,25pp em agosto suporta múltiplo.
+        </div>
+        <div style="margin-bottom:10px;padding:10px;background:rgba(245,158,11,.08);border-radius:6px;border-left:3px solid var(--yellow)">
+          <strong style="color:var(--yellow)">POSITIVO (20%):</strong> Resultado 2T26 surpreende positivamente (lucro &gt;R$13bi). Corte COPOM agosto de 0,5pp (improvável, mas possível). Ação rompe R$44 com volume. BCS encerra no max ganho.
+        </div>
+        <div style="padding:10px;background:rgba(239,68,68,.08);border-radius:6px;border-left:3px solid var(--red)">
+          <strong style="color:var(--red)">NEGATIVO (25%):</strong> Pin gravity atrai spot para Max Pain R$40,43 nos últimos dias. RSI 84,9 realiza correção técnica. Macro adverso (IPCA acima do esperado, dados fracos EUA). BCS perde todo o ganho acumulado.
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="verdict-box">
+        <div class="verdict-ticker">ITUB4</div>
+        <div><span class="verdict-label verdict-comprar">MANTER / PARCIAL</span></div>
+        <div class="verdict-grid">
+          <div class="vf"><div class="vf-label">Horizonte</div><div class="vf-val">Curto (&lt;3m) — posição em vencimento</div></div>
+          <div class="vf"><div class="vf-label">Preço Atual</div><div class="vf-val">R$ 42,40</div></div>
+          <div class="vf"><div class="vf-label">Preço-alvo</div><div class="vf-val" style="color:var(--green)">R$ 51,00 (+20%) — consenso</div></div>
+          <div class="vf"><div class="vf-label">Stop Técnico</div><div class="vf-val" style="color:var(--red)">R$ 40,95 (1,5×ATR)</div></div>
+          <div class="vf"><div class="vf-label">Stop Opção</div><div class="vf-val" style="color:var(--red)">R$ 41,50 (MA50+buffer)</div></div>
+          <div class="vf"><div class="vf-label">Conviction</div><div class="vf-val" style="color:var(--green)">ALTA (fundamentos)</div></div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--text3)">Opções: SIM | Estrutura top: BCS 40,68/43,18 | Venc: 17/07/2026</div>
+        <div style="font-family:var(--mono);font-size:12px;margin-top:4px">Δ+6.977 | Γ−1.349 | Θ−R$56/d | V−R$216</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">Semáforo Consolidado</div>
+    <div class="grid grid-4">
+      <div>
+        <div class="sema-row"><div class="dot green"></div><div class="sema-label">Macro</div><div class="sema-value" style="color:var(--green)">POSITIVO</div></div>
+        <div style="font-size:11px;color:var(--text3);padding-left:22px">SELIC favorável, juros altos por mais tempo = NII forte</div>
+      </div>
+      <div>
+        <div class="sema-row"><div class="dot yellow"></div><div class="sema-label">Técnico</div><div class="sema-value" style="color:var(--yellow)">CAUTELA</div></div>
+        <div style="font-size:11px;color:var(--text3);padding-left:22px">RSI=84,9 sobrecomprado, acima da BB superior. Risco de correção</div>
+      </div>
+      <div>
+        <div class="sema-row"><div class="dot green"></div><div class="sema-label">Fundamentos</div><div class="sema-value" style="color:var(--green)">POSITIVO</div></div>
+        <div style="font-size:11px;color:var(--text3);padding-left:22px">ROE 24,8%, eficiência histórica, DY 7,6%, consenso COMPRA</div>
+      </div>
+      <div>
+        <div class="sema-row"><div class="dot yellow"></div><div class="sema-label">Opções (IV)</div><div class="sema-value" style="color:var(--yellow)">NEUTRO</div></div>
+        <div style="font-size:11px;color:var(--text3);padding-left:22px">IV ATM 21,7% ≈ HV21 20,7%. Opções neutras. Put skew: proteção cara</div>
+      </div>
+    </div>
+    <div style="margin-top:16px;padding:14px;background:rgba(34,197,94,.08);border:1px solid var(--green);border-radius:8px;text-align:center">
+      <div class="dot green" style="display:inline-block;width:16px;height:16px;margin-right:8px"></div>
+      <strong style="color:var(--green);font-size:16px">SINAL GERAL: 🟢 MANTER / OPERAR COM GESTÃO ATIVA</strong>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Resumo Executivo</div>
+    <div class="exec-summary">
+      <strong>ITUB4 está fundamentalmente sólido</strong> — ROE de 24,8%, eficiência histórica e juros altos que sustentam o NII constroem a tese de longo prazo com preço-alvo de consenso em R$51. 
+      <strong>Tecnicamente, há um problema:</strong> RSI em 84,9 e BB %B=1,05 sinalizam exaustão de curto prazo em velocidade, não em fundamento — a ação subiu ~10% desde as mínimas de maio sem volume acima da média (0,76×), o que fragiliza a sustentação.
+      <strong>O risco mais imediato é o de opções:</strong> com Max Pain em R$40,43 (4,6% abaixo do spot) e 15 DTE, a gravidade do mercado de opções pode puxar o papel para baixo nos últimos dias — fechar 50% da posição agora é gestão de risco, não saída de convicção.
+    </div>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+<script>
+// ===== DADOS OHLCV =====
+const dates = ["2025-12-19", "2025-12-22", "2025-12-23", "2025-12-26", "2025-12-29", "2025-12-30", "2026-01-02", "2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09", "2026-01-12", "2026-01-13", "2026-01-14", "2026-01-15", "2026-01-16", "2026-01-19", "2026-01-20", "2026-01-21", "2026-01-22", "2026-01-23", "2026-01-26", "2026-01-27", "2026-01-28", "2026-01-29", "2026-01-30", "2026-02-02", "2026-02-03", "2026-02-04", "2026-02-05", "2026-02-06", "2026-02-09", "2026-02-10", "2026-02-11", "2026-02-12", "2026-02-13", "2026-02-18", "2026-02-19", "2026-02-20", "2026-02-23", "2026-02-24", "2026-02-25", "2026-02-26", "2026-02-27", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-09", "2026-03-10", "2026-03-11", "2026-03-12", "2026-03-13", "2026-03-16", "2026-03-17", "2026-03-18", "2026-03-19", "2026-03-20", "2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27", "2026-03-30", "2026-03-31", "2026-04-01", "2026-04-02", "2026-04-06", "2026-04-07", "2026-04-08", "2026-04-09", "2026-04-10", "2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17", "2026-04-20", "2026-04-22", "2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29", "2026-04-30", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07", "2026-05-08", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14", "2026-05-15", "2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22", "2026-05-25", "2026-05-26", "2026-05-27", "2026-05-28", "2026-05-29", "2026-06-01", "2026-06-02", "2026-06-03", "2026-06-05", "2026-06-08", "2026-06-09", "2026-06-10", "2026-06-11", "2026-06-12", "2026-06-15", "2026-06-16", "2026-06-17", "2026-06-18", "2026-06-19", "2026-06-22", "2026-06-23", "2026-06-24", "2026-06-25", "2026-06-26"];
+const opens = [37.57, 37.68, 38.0, 38.37, 38.53, 38.58, 38.99, 38.6, 39.44, 39.25, 38.71, 39.28, 39.2, 38.83, 38.83, 39.15, 39.32, 39.07, 38.71, 39.62, 41.28, 42.49, 42.8, 44.05, 44.9, 45.92, 45.36, 45.06, 45.56, 45.17, 44.52, 44.86, 46.25, 47.54, 48.02, 48.27, 47.3, 47.3, 47.33, 47.29, 48.02, 46.88, 47.57, 47.03, 46.84, 45.12, 43.53, 44.53, 44.1, 42.78, 41.86, 42.9, 42.6, 42.42, 42.16, 42.58, 42.23, 41.84, 41.05, 41.74, 42.17, 42.13, 42.78, 42.32, 41.45, 41.64, 41.92, 43.47, 42.26, 42.99, 42.94, 45.32, 44.82, 45.45, 45.38, 45.62, 45.98, 46.88, 47.1, 46.41, 45.87, 44.53, 44.09, 44.13, 43.32, 43.48, 42.96, 42.77, 42.16, 42.89, 41.46, 40.83, 40.62, 39.97, 39.61, 39.83, 39.46, 39.35, 38.74, 38.91, 39.12, 39.69, 39.54, 39.9, 40.28, 40.0, 39.55, 39.75, 39.33, 38.93, 38.46, 38.43, 38.62, 38.73, 38.94, 39.91, 40.97, 39.97, 40.64, 40.61, 40.36, 40.16, 40.52, 40.81, 41.3, 41.51];
+const highs = [38.19, 37.92, 38.52, 38.57, 38.62, 39.01, 39.12, 39.49, 39.82, 39.33, 39.44, 39.64, 39.26, 38.93, 39.02, 39.57, 39.44, 39.22, 39.44, 41.09, 42.86, 43.2, 43.62, 45.32, 45.67, 46.29, 45.64, 45.37, 46.23, 45.25, 45.15, 46.19, 47.63, 48.41, 48.88, 48.32, 47.3, 47.65, 48.39, 48.51, 48.11, 47.58, 47.73, 47.38, 46.86, 45.61, 44.17, 44.78, 44.3, 42.91, 42.61, 43.51, 43.75, 42.55, 42.67, 42.79, 42.7, 42.37, 41.94, 41.9, 42.77, 42.44, 43.12, 42.47, 41.45, 41.69, 43.26, 43.91, 43.64, 43.38, 43.11, 45.35, 45.58, 45.99, 45.66, 46.45, 47.01, 47.07, 47.5, 46.64, 45.87, 44.74, 44.15, 44.19, 44.24, 43.64, 43.2, 42.9, 42.36, 42.94, 41.54, 41.22, 40.78, 40.01, 40.25, 40.33, 39.73, 39.53, 39.11, 39.66, 40.13, 39.72, 40.17, 40.04, 40.49, 40.13, 39.84, 39.76, 39.69, 39.0, 38.87, 38.78, 39.04, 39.29, 40.31, 40.81, 41.17, 40.32, 41.31, 41.07, 40.37, 41.02, 41.38, 41.48, 42.11, 42.54];
+const lows  = [37.42, 37.51, 37.94, 38.07, 38.21, 38.5, 38.51, 38.43, 39.31, 38.55, 38.59, 39.12, 38.85, 38.53, 38.58, 39.02, 38.82, 38.89, 38.44, 39.59, 41.22, 42.34, 42.58, 43.96, 44.89, 44.91, 44.24, 44.71, 45.16, 43.34, 44.03, 44.39, 46.0, 47.42, 47.83, 47.11, 45.86, 46.76, 47.17, 47.26, 46.54, 46.5, 46.32, 46.41, 45.54, 44.87, 42.76, 43.83, 42.65, 41.99, 41.69, 42.15, 42.53, 41.64, 41.67, 42.18, 41.61, 41.61, 40.72, 40.84, 41.69, 41.6, 42.48, 41.58, 40.82, 40.87, 41.78, 43.14, 42.12, 42.84, 42.28, 44.33, 44.62, 45.39, 44.86, 45.47, 45.98, 46.13, 46.36, 45.84, 44.61, 43.75, 43.52, 43.61, 42.84, 42.4, 42.77, 41.91, 41.78, 41.21, 40.2, 40.65, 39.79, 39.45, 39.06, 39.67, 39.26, 38.99, 38.39, 38.79, 38.94, 39.0, 39.54, 39.33, 39.97, 39.4, 39.22, 38.95, 39.17, 38.35, 38.28, 38.14, 38.48, 38.36, 38.92, 39.81, 40.01, 39.83, 40.32, 40.15, 39.76, 40.1, 40.39, 40.81, 41.22, 41.4];
+const closes= [37.74, 37.82, 38.44, 38.45, 38.33, 38.58, 38.51, 39.07, 39.31, 38.68, 39.28, 39.2, 38.85, 38.53, 38.96, 39.29, 38.97, 38.91, 39.27, 40.99, 42.38, 42.86, 43.43, 44.58, 45.59, 45.4, 44.76, 45.15, 45.41, 43.91, 44.8, 46.01, 47.54, 47.65, 48.58, 47.47, 47.01, 47.23, 47.78, 48.45, 46.69, 47.4, 47.03, 46.91, 46.04, 45.2, 43.69, 44.31, 42.83, 42.26, 42.49, 43.12, 43.21, 42.02, 41.74, 42.33, 42.04, 41.62, 41.92, 41.19, 42.41, 42.17, 42.73, 41.58, 41.09, 41.24, 43.1, 43.46, 42.94, 43.13, 43.1, 44.61, 45.37, 45.69, 45.45, 46.14, 46.65, 46.59, 46.41, 45.98, 44.65, 43.81, 44.0, 43.62, 43.73, 42.51, 42.83, 42.06, 42.12, 41.45, 40.46, 40.93, 40.01, 39.55, 39.31, 40.08, 39.38, 39.3, 38.47, 39.35, 39.8, 39.12, 40.0, 39.74, 40.0, 39.68, 39.72, 39.06, 39.26, 38.43, 38.54, 38.23, 38.92, 39.06, 40.19, 40.29, 40.09, 40.14, 40.49, 40.18, 39.87, 40.94, 41.05, 40.97, 41.7, 42.4];
+const vols  = [1303258771, 581344059, 390357820, 467833072, 408973380, 533369261, 727605423, 955082872, 866747449, 810273607, 674505847, 668623769, 416031197, 672860578, 825219733, 750908640, 769938834, 280422281, 809267646, 1601716594, 1816038613, 1755353874, 1097832307, 1806057974, 1649917503, 1646235884, 1709073739, 1267215505, 2216082660, 2141378027, 1611410887, 1739712021, 1964633477, 2102019479, 2221723719, 2002620580, 1506760288, 1099505210, 1528990628, 1520751865, 1607134815, 1811707680, 1359887207, 1241201751, 2058420139, 2137124337, 2362278913, 1201630103, 1594419359, 1102720952, 1725749006, 2168134567, 796514900, 1136185642, 1044800449, 753890036, 941092328, 996251196, 1364540653, 1549637006, 1164818728, 771402823, 1501518067, 760260804, 1141249119, 757653069, 1425130967, 1160814344, 763314498, 473694183, 864377266, 1597063419, 1001392541, 1354751695, 1403001537, 1076439503, 1346657903, 1047212337, 1833763406, 884400099, 1140551055, 902232126, 800516282, 599327898, 1186986097, 795760777, 966004550, 1070498230, 1234928064, 1611758640, 1473972462, 1471788680, 1650194543, 1718316486, 1921147869, 1391341231, 1843969711, 900944857, 1590542537, 1506055238, 1623138555, 844918809, 455629453, 912274932, 864875917, 801587111, 3185118754, 1281759782, 905424712, 1571996582, 1341639634, 885818342, 1085090245, 1608388322, 2277328079, 1238372987, 1015111632, 801904504, 1150097621, 810152866, 1930884362, 1031709873, 864707732, 902748092, 867419843, 973440185];
+const ma20s = [37.51, 37.6, 37.72, 37.79, 37.87, 37.92, 37.97, 38.02, 38.08, 38.05, 38.15, 38.24, 38.31, 38.35, 38.42, 38.49, 38.51, 38.58, 38.68, 38.86, 39.09, 39.34, 39.59, 39.9, 40.26, 40.6, 40.92, 41.22, 41.52, 41.79, 42.06, 42.4, 42.84, 43.29, 43.77, 44.18, 44.58, 45.0, 45.43, 45.8, 46.02, 46.24, 46.42, 46.54, 46.56, 46.55, 46.5, 46.46, 46.33, 46.24, 46.13, 45.98, 45.77, 45.49, 45.14, 44.89, 44.64, 44.36, 44.06, 43.7, 43.49, 43.23, 43.01, 42.74, 42.5, 42.3, 42.27, 42.23, 42.23, 42.28, 42.31, 42.38, 42.49, 42.67, 42.86, 43.05, 43.28, 43.53, 43.75, 43.99, 44.1, 44.19, 44.25, 44.35, 44.48, 44.55, 44.53, 44.46, 44.42, 44.34, 44.21, 44.02, 43.75, 43.45, 43.14, 42.84, 42.47, 42.11, 41.71, 41.38, 41.14, 40.9, 40.7, 40.51, 40.32, 40.18, 40.03, 39.88, 39.73, 39.58, 39.49, 39.35, 39.3, 39.27, 39.32, 39.33, 39.36, 39.4, 39.51, 39.55, 39.55, 39.64, 39.69, 39.76, 39.84, 39.98];
+const ma50s = [36.21, 36.29, 36.39, 36.48, 36.57, 36.66, 36.76, 36.85, 36.95, 37.04, 37.13, 37.23, 37.31, 37.39, 37.46, 37.53, 37.6, 37.65, 37.72, 37.81, 37.93, 38.06, 38.2, 38.35, 38.53, 38.71, 38.87, 39.04, 39.23, 39.38, 39.56, 39.76, 39.99, 40.2, 40.44, 40.63, 40.83, 41.01, 41.2, 41.39, 41.57, 41.77, 41.96, 42.15, 42.32, 42.46, 42.57, 42.7, 42.81, 42.91, 43.01, 43.11, 43.21, 43.28, 43.35, 43.42, 43.49, 43.54, 43.6, 43.65, 43.71, 43.77, 43.85, 43.91, 43.95, 43.99, 44.07, 44.16, 44.23, 44.28, 44.29, 44.33, 44.37, 44.39, 44.39, 44.4, 44.44, 44.47, 44.49, 44.53, 44.52, 44.48, 44.41, 44.33, 44.23, 44.13, 44.05, 43.95, 43.83, 43.69, 43.57, 43.44, 43.3, 43.15, 43.02, 42.91, 42.83, 42.73, 42.64, 42.58, 42.53, 42.45, 42.38, 42.34, 42.3, 42.25, 42.2, 42.15, 42.1, 42.05, 41.97, 41.89, 41.81, 41.76, 41.74, 41.73, 41.67, 41.6, 41.55, 41.49, 41.43, 41.35, 41.27, 41.17, 41.1, 41.02];
+const ma200s= [33.09, 33.14, 33.2, 33.26, 33.32, 33.38, 33.43, 33.48, 33.53, 33.58, 33.64, 33.69, 33.74, 33.79, 33.84, 33.9, 33.95, 34.01, 34.07, 34.13, 34.2, 34.28, 34.36, 34.44, 34.53, 34.61, 34.69, 34.77, 34.86, 34.93, 35.01, 35.09, 35.17, 35.25, 35.34, 35.42, 35.5, 35.58, 35.66, 35.75, 35.83, 35.91, 35.98, 36.05, 36.12, 36.18, 36.23, 36.28, 36.33, 36.37, 36.41, 36.46, 36.51, 36.56, 36.6, 36.64, 36.68, 36.73, 36.77, 36.81, 36.86, 36.91, 36.96, 37.01, 37.05, 37.09, 37.15, 37.2, 37.25, 37.3, 37.35, 37.41, 37.47, 37.54, 37.6, 37.67, 37.74, 37.81, 37.87, 37.94, 37.99, 38.04, 38.1, 38.15, 38.2, 38.26, 38.32, 38.37, 38.42, 38.47, 38.52, 38.56, 38.6, 38.65, 38.68, 38.73, 38.77, 38.81, 38.85, 38.89, 38.93, 38.97, 39.01, 39.05, 39.09, 39.12, 39.15, 39.18, 39.21, 39.23, 39.25, 39.28, 39.3, 39.33, 39.37, 39.41, 39.44, 39.47, 39.51, 39.54, 39.57, 39.6, 39.63, 39.66, 39.7, 39.74];
+
+// ===== OI DATA =====
+const oi_strikes = [36.53, 36.78, 37.02, 37.26, 37.5, 37.75, 37.99, 38.23, 38.47, 38.72, 38.96, 39.2, 39.93, 40.18, 40.43, 40.68, 40.93, 41.18, 41.43, 41.93, 42.18, 42.68, 42.93, 43.18, 43.43, 43.68, 44.18, 44.43, 44.68, 44.93, 45.18, 45.43, 45.68, 45.93, 46.18, 46.68, 47.18];
+const oi_calls   = [176900, 0, 165548, 115306, 85800, 705925, 319600, 199500, 232200, 156600, 335061, 572400, 918505, 1226400, 13723700, 1338000, 3382100, 908200, 2710800, 1715600, 1265500, 0, 548100, 664900, 1268800, 700000, 735900, 240800, 677800, 1017200, 179700, 0, 163600, 249500, 87700, 193200, 93400];
+const oi_puts    = [479700, 303200, 511554, 395605, 365200, 628707, 406300, 363400, 357100, 477900, 1799873, 1201000, 1242030, 755300, 13818600, 474100, 3488000, 0, 1832600, 639300, 486000, 1405300, 279000, 253000, 258700, 452000, 190900, 155000, 231100, 360700, 0, 82300, 0, 265000, 0, 0, 325900];
+
+const MAX_PAIN = 40.43;
+const SPOT = 42.40;
+
+// ===== TAB NAVIGATION =====
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+// Fix initial active tab
+document.querySelectorAll('.tab')[1].classList.add('active');
+
+// ===== CANDLESTICK CANVAS =====
+const canvasEl = document.getElementById('candleCanvas');
+const ctx = canvasEl.getContext('2d');
+
+function resizeCanvas() {
+  const wrap = canvasEl.parentElement;
+  canvasEl.width = wrap.clientWidth - 16;
+  canvasEl.height = wrap.clientHeight - 16;
+  drawCandle();
+}
+
+function drawCandle() {
+  const W = canvasEl.width, H = canvasEl.height;
+  const padL=50, padR=10, padT=15, padB=25;
+  const chartW = W-padL-padR, chartH = H-padT-padB;
+  const n = dates.length;
+  
+  // Price range
+  let minP=Infinity, maxP=-Infinity;
+  for(let i=0;i<n;i++) { 
+    if(lows[i]<minP) minP=lows[i]; 
+    if(highs[i]>maxP) maxP=highs[i]; 
+  }
+  const pRange = maxP-minP;
+  const pY = p => padT + chartH - ((p-minP)/pRange)*chartH;
+  const barW = Math.max(1, chartW/n - 1);
+  const xPos = i => padL + (i/n)*chartW + barW/2;
+  
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#0d1220';
+  ctx.fillRect(0,0,W,H);
+  
+  // Grid
+  ctx.setLineDash([2,4]); ctx.strokeStyle='#1f2937'; ctx.lineWidth=0.5;
+  for(let i=0;i<=5;i++) {
+    const y=padT+(chartH/5)*i;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+    const pVal = maxP - (pRange/5)*i;
+    ctx.fillStyle='#6b7280'; ctx.font='9px JetBrains Mono,monospace';
+    ctx.textAlign='right'; ctx.fillText(pVal.toFixed(2),padL-4,y+3);
+  }
+  ctx.setLineDash([]);
+  
+  // Max Pain line
+  ctx.beginPath(); ctx.strokeStyle='#f59e0b'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+  ctx.moveTo(padL, pY(MAX_PAIN)); ctx.lineTo(W-padR, pY(MAX_PAIN)); ctx.stroke();
+  ctx.fillStyle='#f59e0b'; ctx.font='9px Inter,sans-serif'; ctx.textAlign='left';
+  ctx.fillText('MaxPain '+MAX_PAIN, padL+4, pY(MAX_PAIN)-3);
+  
+  // MA200
+  ctx.setLineDash([]); ctx.strokeStyle='#ef4444'; ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let i=0;i<n;i++) { if(ma200s[i]===null) continue; if(i===0||ma200s[i-1]===null) ctx.moveTo(xPos(i),pY(ma200s[i])); else ctx.lineTo(xPos(i),pY(ma200s[i])); }
+  ctx.stroke();
+  
+  // MA50
+  ctx.strokeStyle='#f97316'; ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let i=0;i<n;i++) { if(ma50s[i]===null) continue; if(i===0||ma50s[i-1]===null) ctx.moveTo(xPos(i),pY(ma50s[i])); else ctx.lineTo(xPos(i),pY(ma50s[i])); }
+  ctx.stroke();
+  
+  // MA20
+  ctx.strokeStyle='#3b82f6'; ctx.lineWidth=1.2;
+  ctx.beginPath();
+  for(let i=0;i<n;i++) { if(ma20s[i]===null) continue; if(i===0||ma20s[i-1]===null) ctx.moveTo(xPos(i),pY(ma20s[i])); else ctx.lineTo(xPos(i),pY(ma20s[i])); }
+  ctx.stroke();
+  
+  // Candles
+  for(let i=0;i<n;i++) {
+    const x=xPos(i), o=opens[i], h=highs[i], l=lows[i], c=closes[i];
+    const bull=c>=o;
+    const col=bull?'#22c55e':'#ef4444';
+    ctx.strokeStyle=col; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x,pY(h)); ctx.lineTo(x,pY(l)); ctx.stroke();
+    const yO=pY(Math.max(o,c)), bodyH=Math.abs(pY(o)-pY(c));
+    ctx.fillStyle=col; ctx.fillRect(x-barW/2,yO,barW,Math.max(1,bodyH));
+  }
+  
+  // Spot line
+  ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=0.8; ctx.setLineDash([2,3]);
+  ctx.beginPath(); ctx.moveTo(padL,pY(SPOT)); ctx.lineTo(W-padR,pY(SPOT)); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.textAlign='right'; ctx.font='9px JetBrains Mono,monospace';
+  ctx.fillText('Spot '+SPOT, W-padR-2, pY(SPOT)-3);
+  ctx.setLineDash([]);
+  
+  // Datas no eixo X (a cada 20 candles)
+  ctx.fillStyle='#6b7280'; ctx.textAlign='center'; ctx.font='9px Inter,sans-serif';
+  for(let i=0;i<n;i+=20) {
+    const d=dates[i].split('-'); ctx.fillText(d[2]+'/'+d[1],xPos(i),H-padB+15);
+  }
+  
+  // Legendas MA
+  ctx.textAlign='left';
+  ctx.fillStyle='#3b82f6'; ctx.fillRect(padL,5,12,4); ctx.fillStyle='#9ca3af'; ctx.font='9px Inter,sans-serif'; ctx.fillText('MA20',padL+14,9);
+  ctx.fillStyle='#f97316'; ctx.fillRect(padL+55,5,12,4); ctx.fillStyle='#9ca3af'; ctx.fillText('MA50',padL+69,9);
+  ctx.fillStyle='#ef4444'; ctx.fillRect(padL+110,5,12,4); ctx.fillStyle='#9ca3af'; ctx.fillText('MA200',padL+124,9);
+}
+
+// Volume chart
+const volCtx = document.getElementById('volCanvas').getContext('2d');
+function drawVol() {
+  const vc = document.getElementById('volCanvas');
+  vc.width = canvasEl.width; vc.height = 80;
+  const W=vc.width, H=vc.height, n=dates.length;
+  const padL=50, padR=10;
+  const chartW=W-padL-padR;
+  const maxV=Math.max(...vols);
+  const barW=Math.max(1,chartW/n-1);
+  const xPos=i=>padL+(i/n)*chartW+barW/2;
+  volCtx.clearRect(0,0,W,H);
+  volCtx.fillStyle='#0d1220'; volCtx.fillRect(0,0,W,H);
+  for(let i=0;i<n;i++) {
+    const bh=(vols[i]/maxV)*(H-15);
+    const bull=closes[i]>=opens[i];
+    volCtx.fillStyle=bull?'rgba(34,197,94,.4)':'rgba(239,68,68,.4)';
+    volCtx.fillRect(xPos(i)-barW/2, H-15-bh, barW, bh);
+  }
+  volCtx.fillStyle='#6b7280'; volCtx.font='9px Inter,sans-serif'; volCtx.textAlign='left';
+  volCtx.fillText('Volume',4,10);
+}
+
+// Crosshair
+canvasEl.addEventListener('mousemove', function(e) {
+  const rect=canvasEl.getBoundingClientRect();
+  const mx=e.clientX-rect.left;
+  const n=dates.length;
+  const padL=50, padR=10, chartW=canvasEl.width-padL-padR;
+  const barW=chartW/n;
+  const idx=Math.floor((mx-padL)/barW);
+  if(idx>=0 && idx<n) {
+    const d=dates[idx].split('-');
+    document.getElementById('crosshair-info').textContent=
+      `${d[2]}/${d[1]}/${d[0].slice(2)}  A:${opens[idx].toFixed(2)}  H:${highs[idx].toFixed(2)}  L:${lows[idx].toFixed(2)}  F:${closes[idx].toFixed(2)}  V:${(vols[idx]/1e6).toFixed(1)}M`;
+  }
+});
+
+// OI Chart
+const oiCtx = document.getElementById('oiChart').getContext('2d');
+// Labels formatados
+const oi_labels = oi_strikes.map(s => 'R$'+s.toFixed(2));
+// Finds max
+const maxOI = Math.max(...oi_calls, ...oi_puts);
+
+new Chart(oiCtx, {
+  type: 'bar',
+  data: {
+    labels: oi_labels,
+    datasets: [
+      { label:'Calls OI', data:oi_calls, backgroundColor:'rgba(34,197,94,.65)', borderColor:'rgba(34,197,94,.9)', borderWidth:1 },
+      { label:'Puts OI',  data:oi_puts,  backgroundColor:'rgba(239,68,68,.55)', borderColor:'rgba(239,68,68,.8)', borderWidth:1 }
+    ]
+  },
+  options: {
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{labels:{color:'#9ca3af',font:{size:11}}},
+      tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+ctx.raw.toLocaleString('pt-BR')}}
+    },
+    scales:{
+      x:{
+        stacked:false,
+        grid:{color:'rgba(255,255,255,.05)'},
+        ticks:{color:'#6b7280',font:{size:10},callback:v=>(v/1e6).toFixed(1)+'M'}
+      },
+      y:{
+        grid:{color:'rgba(255,255,255,.03)'},
+        ticks:{color:function(ctx){
+          const val=parseFloat(oi_strikes[ctx.index]);
+          if(Math.abs(val-MAX_PAIN)<0.15) return '#f59e0b';
+          if(Math.abs(val-SPOT)<0.15) return '#ffffff';
+          return '#9ca3af';
+        },font:{size:10}}
+      }
+    }
+  }
+});
+
+// Init
+window.addEventListener('load', ()=>{ resizeCanvas(); drawVol(); });
+window.addEventListener('resize', ()=>{ resizeCanvas(); drawVol(); });
+</script>
+</body>
+</html>
